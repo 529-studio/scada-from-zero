@@ -39,6 +39,7 @@ export function valve({ open = 0, name = 'valve', stuck = false } = {}) {
     flow(maxFlow) { return (this.open / 100) * maxFlow },
     step(dt, rate = 60) {
       if (this.stuck) return
+      this.target = clamp(this.target, 0, 100)   // target must stay in range
       if (this.open === this.target) return
       const dir = Math.sign(this.target - this.open)
       const next = this.open + dir * rate * dt

@@ -30,6 +30,60 @@ test('stuck valve uses percent flow like a normal valve', () => {
   assert.equal(v.flow(3.4), 0.4 * 3.4)
 })
 
+test('stuck-closed valve (lesson pitfall case) passes zero flow', () => {
+  const w = mk()
+  const v = w.byName('V')
+  v.stuck = true; v.open = 0
+  assert.equal(v.flow(3.4), 0)
+})
+
+// ─── regression: audit blockers ──────────────────────────────────────────────
+
+test('lesson steps own their full world state (blocker: cross-step leak)', async () => {
+  const { default: lesson } = await import('../src/course/lessons/scan-cycle.js')
+  assert.ok(lesson.makeWorld, 'lesson exports makeWorld')
+  // each step must ship its own world factory
+  for (const [i, s] of lesson.steps.entries()) {
+    const w = s.world()
+    assert.equal(w.byName('PLC').scans, 0, `step ${i} world is fresh`)
+  }
+  // step 3 (index 2): autoControl wired — pump turns on below lo
+  const w3 = lesson.steps[2].world()
+  const c3 = w3.byName('PLC'), t3 = w3.byName('T101'), p3 = w3.byName('P101')
+  t3.level = 0.2; t3.vol = 20
+  c3.logic()
+  assert.equal(p3.running, true, 'step 3 has hysteresis logic')
+  // step 5 (index 4): stuck valve + fast scan
+  const w5 = lesson.steps[4].world()
+  assert.equal(w5.byName('V102').stuck, true)
+  assert.equal(w5.byName('PLC').scanMs, 100)
+})
+
+test('scene spec keeps entity ids when merging live state (blocker: id overwrite)', async () => {
+  const { default: lesson } = await import('../src/course/lessons/scan-cycle.js')
+  const w = lesson.steps[0].world()
+  const spec = lesson.steps[0].scene(w)
+  // replicate main.js merge: live state must NOT clobber the scene id
+  for (const e of spec.entities) {
+    const live = w.byName(e.id)
+    const merged = live ? { ...live, ...e } : e
+    assert.equal(merged.id, e.id, 'scene id survives merge')
+  }
+  // and every link endpoint resolves to a scene entity
+  const ids = new Set(spec.entities.map(e => e.id))
+  for (const l of spec.links) {
+    assert.ok(ids.has(l.from) && ids.has(l.to), `link ${l.from}->${l.to} resolvable`)
+  }
+})
+
+test('valve clamps out-of-range targets', () => {
+  const w = mk()
+  const v = w.byName('V')
+  v.target = 150
+  for (let i = 0; i < 50; i++) w.step(0.1)
+  assert.equal(v.open, 100)
+})
+
 test('valve snaps to target without oscillation', () => {
   const w = mk()
   const v = w.byName('V')

@@ -45,7 +45,7 @@ function themeBtn() {
       localStorage.setItem('sc:theme', JSON.stringify(dark ? 'light' : 'dark'))
     }
     document.body.appendChild(btn)
-    Object.assign(btn.style, { position: 'fixed', top: '12px', right: '14px', zIndex: 50, padding: '6px 10px', fontSize: '15px' })
+    Object.assign(btn.style, { position: 'fixed', top: '58px', right: '14px', zIndex: 50, padding: '6px 10px', fontSize: '15px' })
   }
 }
 
@@ -193,7 +193,7 @@ function renderLesson(id) {
   }
 
   function renderMetrics(cur) {
-    if (!cur.metrics) return
+    if (!cur.metrics) { $('#metrics').innerHTML = ''; renderMetrics._prev = null; return }
     const next = cur.metrics(world)
     // update text only when values changed — avoids innerHTML rebuild at 60fps
     if (JSON.stringify(next) === renderMetrics._prev) return

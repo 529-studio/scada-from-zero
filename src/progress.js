@@ -1,6 +1,15 @@
 // Progress persisted in localStorage: sc:progress = { [lessonId]: maxStepSeen }
 const KEY = 'sc:progress'
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
+const load = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY))
+    // only accept a plain object of finite ints (corrupted storage must not crash the app)
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
+    for (const [k, n] of Object.entries(v))
+      if (!Number.isFinite(n) || n < 0) delete v[k]
+    return v
+  } catch { return {} }
+}
 let state = load()
 
 export const progress = {
