@@ -2,12 +2,10 @@
 // Renders a scene spec (entities + links) as SVG. Entities carry state
 // (heat, dead, level...) that the renderer visualizes each frame.
 
+import { esc } from './sanitize.js'
+
 const NS = 'http://www.w3.org/2000/svg'
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
-
-// escape user-facing strings interpolated into innerHTML (DoD: no XSS)
-export const esc = s => String(s).replace(/[&<>"']/g, c =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
 
 export function svgEl(tag, attrs = {}, parent) {
   const el = document.createElementNS(NS, tag)

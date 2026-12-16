@@ -26,7 +26,49 @@ test('sanitizer escapes trick nesting and keeps allowed formatting', () => {
   assert.equal(esc('<b>&'), '&lt;b&gt;&amp;')
 })
 
-// ─── progress validation (major: non-integer steps crash applyStep) ─────────
+// ─── audit r2 major 3: DOM-layer contract tests (DOM-free) ──────────────────
+
+test('every ready lesson step: world factory, scene links resolvable, metrics valid', async () => {
+  const { modules } = await import('../src/course/index.js')
+  const { rich } = await import('../src/engine/sanitize.js')
+  const vi = (await import('../src/i18n/vi.js')).default
+  const en = (await import('../src/i18n/en.js')).default
+  for (const m of modules) {
+    for (const l of m.lessons) {
+      if (!l.ready) continue
+      const { default: lesson } = await import(`../src/course/lessons/${l.id}.js`)
+      for (const [i, s] of lesson.steps.entries()) {
+        assert.ok(s.world, `${l.id} step ${i}: has world factory`)
+        const w = s.world()
+        assert.ok(s.scene, `${l.id} step ${i}: has scene`)
+        const spec = s.scene(w)
+        const ids = new Set(spec.entities.map(e => e.id))
+        for (const link of spec.links)
+          assert.ok(ids.has(link.from) && ids.has(link.to),
+            `${l.id} step ${i}: link ${link.from}->${link.to} resolvable`)
+        if (s.metrics) {
+          for (const mt of s.metrics(w))
+            assert.ok(vi.metrics[mt.k] && en.metrics[mt.k],
+              `${l.id} step ${i}: metric '${mt.k}' exists in vi+en`)
+        }
+        // lesson rich text survives the sanitizer without crashing
+        for (const p of s.body ?? []) rich(p)
+        if (s.callout) rich(s.callout.text)
+      }
+    }
+  }
+})
+
+test('sanitize: comparison text and uppercase tags behave sanely', async () => {
+  const { rich } = await import('../src/engine/sanitize.js')
+  // plain comparison text must not be eaten by the tag tokenizer
+  assert.ok(rich('5 < 10 > 2').includes('&lt; 10'), 'comparison survives')
+  assert.ok(!rich('a < b > c').includes('<b>'), 'no accidental tag from < b >')
+  assert.ok(!rich('a < b > c').includes('<'), 'no raw < survives')
+  // uppercase / unquoted attrs
+  assert.equal(rich('<SPAN CLASS="term">PLC</SPAN>'), '<span class="term">PLC</span>')
+  assert.ok(!rich('<b class=term onclick=alert(1)>x</b>').includes('onclick'))
+})
 test('progress.load rejects non-integer / negative steps', async () => {
   const store = {}
   globalThis.localStorage = {
@@ -44,6 +86,7 @@ test('progress.load rejects non-integer / negative steps', async () => {
   assert.equal(p.get('ok'), 3)
   p.set('f', 2.9)
   assert.ok(Number.isInteger(p.get('f')), `floored to int (${p.get('f')})`)
+  delete globalThis.localStorage   // cleanup — don't leak the mock into other tests
 })
 
 const mk = () => {
@@ -190,22 +233,23 @@ test('lesson stepWorld factories: bottling-line steps are fresh & configured', a
 
 // ─── audit round-1 blockers: LL interlock, blind fill, endpoint resolvability ─
 
-test('LL interlock: PLC stops conveyor below LL and restarts above (stepped sim)', async () => {
+test('LL interlock latches: stops at LL, stays stopped, restarts above reset band', async () => {
   const { default: lesson } = await import('../src/course/lessons/bottling-line.js')
   const w = lesson.steps[3].world()   // lineRunning + autoControl, level 0.18
-  const t = w.byName('T101'), c = w.byName('C101'), plcE = w.byName('PLC')
-  // run until the PLC scans and the interlock kicks in (needs to cross LL=15%)
+  const t = w.byName('T101'), c = w.byName('C101')
+  // run until the latch trips
   let stopped = false
-  for (let i = 0; i < 1200; i++) {
-    w.step(0.1)
-    if (!c.running) { stopped = true; break }
-  }
-  assert.ok(stopped, 'interlock stopped the line at LL')
+  for (let i = 0; i < 1200; i++) { w.step(0.1); if (!c.running) { stopped = true; break } }
+  assert.ok(stopped, 'interlock tripped at LL')
   assert.ok(t.level <= 0.16, `level pinned near LL (${t.level.toFixed(2)})`)
-  // refill manually above LL → PLC must re-enable the line
+  // latch: ≥20 s with no intervention — line must NOT chatter back on
+  for (let i = 0; i < 200; i++) w.step(0.1)
+  assert.equal(c.running, false, 'stays stopped while level below reset band')
+  assert.ok(t.level <= 0.31, `level stays under reset band (${t.level.toFixed(2)})`)
+  // operator refills above reset band (LL + deadband) → PLC restarts line
   t.vol = t.cap * 0.5; t.level = 0.5
-  plcE.logic()
-  assert.equal(c.running, true, 'line restarts when level > LL')
+  for (let i = 0; i < 5; i++) w.step(0.1)
+  assert.equal(c.running, true, 'line restarts after level exceeds reset band')
 })
 
 test('step 3: tank visibly drains — filler outpaces pump refill (stepped sim)', async () => {

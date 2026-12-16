@@ -1,5 +1,4 @@
 import './style.css'
-import './boot.js'
 import { modules, findLesson, nextLesson } from './course/index.js'
 import { progress } from './progress.js'
 import { Scene } from './engine/scene.js'
@@ -204,6 +203,7 @@ function renderLesson(id) {
 
     // rebuild world fresh from the step's own factory — no cross-step leakage
     world = (S.world ?? lesson.makeWorld)()
+    S.run?.(world)            // optional imperative hook (legacy contract)
     progress.set(id, i)
     // responsive
     $('#stage').classList.toggle('stack', innerWidth < 960)

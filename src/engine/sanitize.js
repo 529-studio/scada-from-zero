@@ -17,16 +17,17 @@ export function rich(html) {
   for (const part of parts) {
     if (!part) continue
     if (part.startsWith('<') && part.endsWith('>')) {
-      const m = part.match(/^<\/?\s*([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>$/)
-      if (!m) continue                                  // malformed tag → drop
+      // strict grammar: no whitespace between < and tag name, then optional attrs
+      const m = part.match(/^<\/?([a-zA-Z][a-zA-Z0-9]*)(?:\s[^>]*)?>$/)
+      if (!m) { out += esc(decode(part)); continue }   // not a real tag → literal text
       const tag = m[1].toLowerCase()
       if (!ALLOWED_TAGS.has(tag)) continue              // unknown tag → drop entirely
       const closing = part.startsWith('</')
       if (tag === 'br') { out += '<br>'; continue }
       if (closing) { out += `</${tag}>`; continue }
       // opening tag: re-emit with only an allowlisted class attribute
-      const cls = part.match(/class\s*=\s*["']([^"']*)["']/)
-      const safeCls = cls && cls[1].split(/\s+/).filter(c => ALLOWED_CLASSES.has(c)).join(' ')
+      const cls = part.match(/class\s*=\s*["']([^"']*)["']/i)
+      const safeCls = cls && cls[1].split(/\s+/).filter(c => ALLOWED_CLASSES.has(c.toLowerCase())).join(' ')
       out += safeCls ? `<${tag} class="${safeCls}">` : `<${tag}>`
     } else {
       out += esc(decode(part))                          // text: decode then escape once

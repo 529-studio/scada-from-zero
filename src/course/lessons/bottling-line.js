@@ -18,7 +18,7 @@ const makeWorld = (cfg = {}) => {
     const plcE = w.byName('PLC')
     plcE.logic = hysteresisLogic({
       world: w, tankName: 'T101', pumpName: 'P101',
-      lo: 0.25, hi: 0.85, conveyorName: 'C101', LL: 0.15,
+      lo: 0.25, hi: 0.85, conveyorName: 'C101', LL: 0.15, LLreset: 0.3,
     })
   }
   return w
@@ -59,6 +59,7 @@ export default {
   id: 'bottling-line',
   minutes: 10,
   level: 'beginner',
+  makeWorld,
   goals: [
     { text: 'Dây chuyền = các trạm nối tiếp: chiết → ghép nắp → đóng thùng', step: 2 },
     { text: 'Mỗi trạm là các actuator được PLC điều phối theo nhịp', step: 3 },

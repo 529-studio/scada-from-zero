@@ -179,16 +179,21 @@ export class World {
 
 // ─── Typical control loop: pump keeps tank between two levels ────────────────
 // (used by open/closed-loop lessons; deliberately crude so PID has room)
-export function hysteresisLogic({ world, tankName, pumpName, lo = 0.3, hi = 0.8, conveyorName = null, LL = 0.15 }) {
+export function hysteresisLogic({ world, tankName, pumpName, lo = 0.3, hi = 0.8, conveyorName = null, LL = 0.15, LLreset = 0.2 }) {
   return () => {
     const t = world.byName(tankName), p = world.byName(pumpName)
     if (!t || !p) return
     if (t.level < lo) p.running = true
     if (t.level > hi) p.running = false
-    // interlock: line must not run when tank is at/below LL (low-low level)
+    // interlock with latch: trip at LL, reset only above LL + deadband.
+    // Without the latch the line would flicker RUN/STOP as the pump refills
+    // across LL every scan (classic chattering interlock — a real plant bug).
     if (conveyorName) {
       const c = world.byName(conveyorName)
-      if (c) c.running = t.level > LL
+      if (!c) return
+      if (t.level <= LL) { c.running = false; c._tripped = true }
+      else if (c._tripped && t.level > LLreset) c._tripped = false
+      else if (!c._tripped && !c.running && t.level > LLreset) c.running = true
     }
   }
 }
