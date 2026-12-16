@@ -169,3 +169,12 @@ code { font: .92em ui-monospace, Menlo, monospace; background: color-mix(in srgb
   .packet { animation: none; }
   * { transition-duration: .01ms !important; }
 }
+
+/* ─── module 01 additions ─── */
+.bottle-liquid { fill: var(--band-2); }
+.band.bottle-body { fill: var(--band-4); }
+.band.filler-nozzle { fill: var(--band-3); }
+.band.capper-head { fill: var(--band-2); }
+.bottle.moving { transition: transform .3s linear; }
+
+.lang-btn { position: fixed; top: 58px; right: 64px; z-index: 50; padding: 6px 10px !important; font-size: 14px !important; }

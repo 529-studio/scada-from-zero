@@ -3,6 +3,7 @@ export default {
   startCourse: 'Bắt đầu học',
   continue: 'Tiếp tục',
   courseMap: 'Mục lục',
+  mapSub: (m, l) => `${m} modules · ${l} lessons đã sẵn sàng`,
   nextStep: 'Tiếp ›',
   prevStep: '‹ Sau',
   step: 'Bước',
@@ -16,6 +17,7 @@ export default {
   metrics: {
     level: 'Mức bình', pump: 'Bơm', scan: 'Chu kỳ scan', scans: 'Số scan',
     flow: 'Lưu lượng', alarms: 'Báo động', mode: 'Chế độ', errors: 'Tràn/cạn',
+    line: 'Dây chuyền', bottles: 'Số chai', capping: 'Ghép nắp',
   },
   lessons: {
     'scan-cycle': { title: 'Chu kỳ scan: Đọc — Nghĩ — Ghi' },

@@ -3,15 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'" />
+    <meta name="referrer" content="no-referrer" />
     <title>SCADA From Zero — khóa học tương tác</title>
     <meta name="description" content="Khóa học SCADA tương tác: mỗi khái niệm là một sơ đồ động bạn bước qua từng bước — nhà máy, PLC, scan cycle, HMI, historian, alarm, từ con số 0." />
-    <script>
-      try {
-        if (JSON.parse(localStorage.getItem('sc:theme')) === 'dark') document.documentElement.dataset.theme = 'dark'
-        var lang = JSON.parse(localStorage.getItem('sc:lang')) || 'vi'
-        document.documentElement.dataset.lang = lang
-      } catch (e) {}
-    </script>
+    <script src="/boot.js"></script>
   </head>
   <body>
     <div id="app"></div>

@@ -6,7 +6,7 @@ const load = () => {
     // only accept a plain object of finite ints (corrupted storage must not crash the app)
     if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
     for (const [k, n] of Object.entries(v))
-      if (!Number.isFinite(n) || n < 0) delete v[k]
+      if (!Number.isInteger(n) || n < 0) delete v[k]
     return v
   } catch { return {} }
 }
@@ -15,7 +15,8 @@ let state = load()
 export const progress = {
   get: id => state[id] ?? 0,
   set(id, step) {
-    if (step > (state[id] ?? 0)) { state[id] = step; save() }
+    step = Math.floor(step)
+    if (!(id in state) || step > state[id]) { state[id] = step; save() }
   },
   // a lesson counts as seen once at least its first step was reached
   done: id => (state[id] ?? 0) > 0,

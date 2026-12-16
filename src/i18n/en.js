@@ -3,6 +3,7 @@ export default {
   startCourse: 'Start the course',
   continue: 'Continue',
   courseMap: 'Course map',
+  mapSub: (m, l) => `${m} modules · ${l} lessons ready`,
   nextStep: 'Next ›',
   prevStep: '‹ Back',
   step: 'Step',
@@ -16,6 +17,7 @@ export default {
   metrics: {
     level: 'Tank level', pump: 'Pump', scan: 'Scan time', scans: 'Scans',
     flow: 'Flow', alarms: 'Alarms', mode: 'Mode', errors: 'Spills',
+    line: 'Line', bottles: 'Bottles', capping: 'Capping',
   },
   lessons: {
     'scan-cycle': { title: 'The scan cycle: Read — Think — Write' },

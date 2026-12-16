@@ -2,6 +2,7 @@ import './style.css'
 import { modules, findLesson, nextLesson } from './course/index.js'
 import { progress } from './progress.js'
 import { Scene } from './engine/scene.js'
+import { rich, esc } from './engine/sanitize.js'
 import { World } from './engine/sim.js'
 export { World, tank, pump, valve, plc, sensor, hysteresisLogic } from './engine/sim.js'
 
@@ -13,6 +14,12 @@ import en from './i18n/en.js'
 const t = () => (document.documentElement.dataset.lang === 'en' ? en : vi)
 const $ = s => document.querySelector(s)
 const app = $('#app')
+
+// lang toggle also updates <html lang> for a11y
+const setLang = l => {
+  document.documentElement.dataset.lang = l
+  document.documentElement.lang = l
+}
 
 // ─── boot ────────────────────────────────────────────────────────────────────
 function boot() {
@@ -42,11 +49,26 @@ function themeBtn() {
       const el = document.documentElement
       const dark = el.dataset.theme === 'dark'
       if (dark) delete el.dataset.theme; else el.dataset.theme = 'dark'
-      localStorage.setItem('sc:theme', JSON.stringify(dark ? 'light' : 'dark'))
+      try { localStorage.setItem('sc:theme', JSON.stringify(dark ? 'light' : 'dark')) } catch {}
     }
     document.body.appendChild(btn)
     Object.assign(btn.style, { position: 'fixed', top: '58px', right: '14px', zIndex: 50, padding: '6px 10px', fontSize: '15px' })
   }
+  // language toggle (DoD: en reachable)
+  let lang = $('#lang-btn')
+  if (!lang) {
+    lang = document.createElement('button')
+    lang.id = 'lang-btn'; lang.className = 'lang-btn'
+    lang.onclick = () => {
+      const next = document.documentElement.dataset.lang === 'en' ? 'vi' : 'en'
+      setLang(next)
+      try { localStorage.setItem('sc:lang', JSON.stringify(next)) } catch {}
+      renderMetrics._prevKey = null
+      boot()
+    }
+    document.body.appendChild(lang)
+  }
+  lang.textContent = document.documentElement.dataset.lang === 'en' ? '🇻🇳 VI' : '🇬🇧 EN'
 }
 
 function go(hash) { location.hash = hash; }
@@ -58,9 +80,9 @@ function renderLanding() {
     <div class="shell"><div class="hero" style="display:grid;place-items:center;height:100%;text-align:center;padding:24px">
       <div style="max-width:640px">
         <div style="font-size:52px;margin-bottom:8px">🏭</div>
-        <h1 style="font-size:40px;line-height:1.15;margin-bottom:14px">${T.hero.title}</h1>
-        <p style="color:var(--muted);font-size:17px;margin-bottom:28px">${T.hero.sub}</p>
-        <button class="primary" id="start">${progress.totalPct() ? T.continue : T.startCourse}</button>
+        <h1 style="font-size:40px;line-height:1.15;margin-bottom:14px">${esc(T.hero.title)}</h1>
+        <p style="color:var(--muted);font-size:17px;margin-bottom:28px">${esc(T.hero.sub)}</p>
+        <button class="primary" id="start">${esc(progress.totalPct() ? T.continue : T.startCourse)}</button>
       </div>
     </div></div>`
   $('#start').onclick = () => go('#/map')
@@ -71,13 +93,13 @@ function renderMap() {
   const T = t()
   app.innerHTML = `
     <div class="shell"><div class="map">
-      <h1>${T.courseMap}</h1>
-      <p class="sub">${modules.length} modules · ${modules.reduce((a, m) => a + m.lessons.length, 0)} lessons</p>
+      <h1>${esc(T.courseMap)}</h1>
+      <p class="sub">${esc(T.mapSub(modules.length, modules.reduce((a, m) => a + m.lessons.filter(l => l.ready).length, 0)))}</p>
       <div class="mods">${modules.map(m => `
-        <div class="mod" data-mod="${m.id}">
-          <div class="num">${m.num}</div>
-          <div><h2>${m.title}</h2>
-            <div class="meta">${m.lessons.map(l => l.ready ? l.title : `<s>${l.title}</s>`).join(' · ')}</div>
+        <div class="mod" data-mod="${esc(m.id)}" role="button" tabindex="0" aria-label="${esc(m.title)}">
+          <div class="num">${esc(m.num)}</div>
+          <div><h2>${esc(m.title)}</h2>
+            <div class="meta">${m.lessons.map(l => l.ready ? esc(l.title) : `<s>${esc(l.title)}</s>`).join(' · ')}</div>
           </div>
           <div class="ring" style="--p:${progress.modulePct(m)}"></div>
         </div>`).join('')}
@@ -139,7 +161,8 @@ function renderLesson(id) {
     const L = loaded.default
     lesson = L
     scene = new Scene($('#sim'))
-    applyStep(Math.min(step, L.steps.length - 1))
+    // defensive: clamp restored step into the actual step range
+    applyStep(Math.min(Math.max(0, Math.floor(step)), L.steps.length - 1))
     loop()
   })
 
@@ -174,19 +197,20 @@ function renderLesson(id) {
     chap.textContent = ch
     chap.className = `chapter-tag chapter-${S.chapter}`
     $('#steptitle').textContent = S.title
-    $('#stepbody').innerHTML = S.body.map(p => `<p>${p}</p>`).join('')
+    $('#stepbody').innerHTML = S.body.map(p => `<p>${rich(p)}</p>`).join('')
     const co = $('#callout')
-    if (S.callout) { co.style.display = ''; co.className = `callout ${S.callout.kind}`; co.innerHTML = S.callout.text }
+    if (S.callout) { co.style.display = ''; co.className = `callout ${S.callout.kind}`; co.innerHTML = rich(S.callout.text) }
     else co.style.display = 'none'
-    $('#changes').innerHTML = (S.changes ?? []).map(c => `<li>${c}</li>`).join('')
+    $('#changes').innerHTML = (S.changes ?? []).map(c => `<li>${rich(c)}</li>`).join('')
     $('#goals').innerHTML = lesson.goals.map(g =>
-      `<li class="${i + 1 >= g.step ? 'done' : ''}">${g.text}</li>`).join('')
+      `<li class="${i + 1 >= g.step ? 'done' : ''}">${rich(g.text)}</li>`).join('')
     $('#pos').textContent = `${T.step} ${i + 1} ${T.of} ${lesson.steps.length}`
     $('#prev').disabled = i === 0
     $('#next').textContent = i === lesson.steps.length - 1 ? '✓' : T.nextStep
 
     // rebuild world fresh from the step's own factory — no cross-step leakage
     world = (S.world ?? lesson.makeWorld)()
+    S.run?.(world)            // optional imperative hook (legacy contract)
     progress.set(id, i)
     // responsive
     $('#stage').classList.toggle('stack', innerWidth < 960)
@@ -195,11 +219,14 @@ function renderLesson(id) {
   function renderMetrics(cur) {
     if (!cur.metrics) { $('#metrics').innerHTML = ''; renderMetrics._prev = null; return }
     const next = cur.metrics(world)
-    // update text only when values changed — avoids innerHTML rebuild at 60fps
-    if (JSON.stringify(next) === renderMetrics._prev) return
+    // update text only when values changed — avoids innerHTML rebuild at 60fps.
+    // keyed by lesson+step+lang so a fresh mount always renders its first frame.
+    const key = `${id}:${stepIdx}:${document.documentElement.dataset.lang}`
+    if (key === renderMetrics._prevKey && JSON.stringify(next) === renderMetrics._prev) return
+    renderMetrics._prevKey = key
     renderMetrics._prev = JSON.stringify(next)
     $('#metrics').innerHTML = next.map(m =>
-      `<div class="metric"><div class="k">${T.metrics[m.k] ?? m.k}</div><div class="v ${m.cls ?? ''}">${m.v}</div></div>`).join('')
+      `<div class="metric"><div class="k">${esc(T.metrics[m.k] ?? m.k)}</div><div class="v ${esc(m.cls ?? '')}">${esc(m.v)}</div></div>`).join('')
   }
 
   const onResize = () => $('#stage')?.classList.toggle('stack', innerWidth < 960)

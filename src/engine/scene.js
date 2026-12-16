@@ -85,7 +85,7 @@ export class Scene {
   // one animation frame; dt in seconds
   frame(dt, world) {
     for (const [id, e] of this.entities) {
-      const st = world?.get(id) ?? e.spec
+      const st = world?.byName(id) ?? e.spec
       // state classes
       e.el.classList.toggle('is-hot', (st.heat ?? 0) > 0.55)
       e.el.classList.toggle('is-dead', !!st.dead)
@@ -105,6 +105,19 @@ export class Scene {
         if (rotor) {
           const spin = st.running ? (rotor._a = (rotor._a || 0) + dt * 420) : (rotor._a || 0)
           rotor.setAttribute('transform', `rotate(${spin})`)
+        }
+      }
+      // conveyor: render bottles from live sim state
+      if (e.spec.type === 'conveyor' && st.bottles) {
+        let bl = e.body.querySelector('.bottles')
+        if (!bl) bl = svgEl('g', { class: 'bottles' }, e.body)
+        bl.innerHTML = ''
+        for (const b of st.bottles) {
+          const bx = -58 + b.x * 116
+          const g = svgEl('g', { transform: `translate(${bx},-12)` }, bl)
+          svgEl('rect', { x: -5, y: -14, width: 10, height: 14, rx: 2, class: 'band bottle-body' }, g)
+          if (b.filled) svgEl('rect', { x: -4, y: -8, width: 8, height: 7, class: 'bottle-liquid' }, g)
+          if (b.capped) svgEl('rect', { x: -3, y: -17, width: 6, height: 3, class: 'band' }, g)
         }
       }
     }
@@ -181,6 +194,10 @@ const DRAW = {
     svgEl('path', { d: 'M -60 -6 L 60 -6 L 60 8 L -60 8 Z', class: 'band conv-belt' }, el)
     for (let i = -2; i <= 2; i++)
       svgEl('circle', { cx: i * 24, cy: 1, r: 4, class: 'band conv-roller' }, el)
+  },
+  bottle(el, s) {
+    svgEl('path', { d: 'M -8 0 L -8 -22 Q -8 -26 -4 -28 L -4 -38 Q -4 -42 0 -42 Q 4 -42 4 -38 L 4 -28 Q 8 -26 8 -22 L 8 0 Z', class: 'band bottle-body' }, el)
+    svgEl('rect', { x: -8, y: -14, width: 16, height: 14, class: 'bottle-liquid' }, el)
   },
   crate(el) {
     svgEl('rect', { x: -18, y: -30, width: 36, height: 30, rx: 3, class: 'band crate-box' }, el)
