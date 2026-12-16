@@ -4,7 +4,7 @@ const L = (id, title, ready = false) => ({ id, title, ready })
 
 export const modules = [
   M('plant', '01', 'Nhà máy & Dây chuyền', 'amber', [
-    L('bottling-line', 'Một dây chuyền chiết rót hoạt động thế nào'),
+    L('bottling-line', 'Một dây chuyền chiết rót hoạt động thế nào', true),
     L('sensors-actuators', 'Sensor & Actuator'),
     L('manual-auto', 'Từ công tắc tay đến tự động hóa'),
   ]),

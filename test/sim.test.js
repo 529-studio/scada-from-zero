@@ -1,7 +1,7 @@
 // Unit tests for the sim engine — run: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { World, tank, pump, valve, plc, processLine, hysteresisLogic, resetIds } from '../src/engine/sim.js'
+import { World, tank, pump, valve, plc, processLine, conveyor, filler, hysteresisLogic, resetIds } from '../src/engine/sim.js'
 
 const mk = () => {
   resetIds()
@@ -82,6 +82,67 @@ test('valve clamps out-of-range targets', () => {
   v.target = 150
   for (let i = 0; i < 50; i++) w.step(0.1)
   assert.equal(v.open, 100)
+})
+
+// ─── module 01: conveyor & filler ────────────────────────────────────────────
+
+test('conveyor moves bottles and counts produced', () => {
+  const w = new World()
+  const c = w.add(conveyor({ name: 'C', running: true, speed: 1, auto: false }))
+  c.spawn()
+  for (let i = 0; i < 300; i++) w.step(0.1)   // 30 s
+  assert.equal(c.produced, 1, 'bottle exits line')
+  assert.equal(c.filled, 0, 'unfilled bottle counts as rejected')
+  assert.equal(c.rejected, 1)
+})
+
+test('conveyor auto-infeed spawns bottles while running', () => {
+  const w = new World()
+  const c = w.add(conveyor({ name: 'C', running: true, speed: 1 }))
+  for (let i = 0; i < 100; i++) w.step(0.1)   // 10 s → ~4-5 bottles
+  assert.ok(c.bottles.length + c.produced >= 4, `infeed works (${c.bottles.length} on line, ${c.produced} out)`)
+})
+
+test('filler fills bottles at its station and drains tank', () => {
+  resetIds()
+  const w = new World()
+  const t = w.add(tank({ name: 'T', cap: 60, level: 0.8 }))
+  const c = w.add(conveyor({ name: 'C', running: true, speed: 1, auto: false }))
+  const f = w.add(filler({ name: 'F', dose: 0.5 }))
+  c.spawn()
+  const v0 = t.vol
+  for (let i = 0; i < 200; i++) w.step(0.1)   // 20 s
+  assert.equal(c.filled, 1, 'bottle was filled')
+  assert.ok(t.vol < v0, 'tank lost volume to filler')
+})
+
+test('filler cannot drain tank below zero and rejects when tank empty', () => {
+  resetIds()
+  const w = new World()
+  const t = w.add(tank({ name: 'T', cap: 60, level: 0.02 }))  // 1.2 L — enough for 1 bottle
+  const c = w.add(conveyor({ name: 'C', running: true, speed: 1 }))
+  w.add(filler({ name: 'F', dose: 0.5 }))
+  c.spawn()
+  for (let i = 0; i < 400; i++) w.step(0.1)
+  assert.ok(Math.abs(t.vol - 0.2) < 1e-9, `first fill leaves 0.2 L (got ${t.vol})`)
+  assert.equal(c.filled, 1)
+  c.spawn()                                   // second bottle: tank effectively empty
+  for (let i = 0; i < 200; i++) w.step(0.1)
+  assert.equal(c.filled, 1, 'no second fill — tank below threshold')
+  assert.ok(t.vol >= 0)
+})
+
+test('lesson stepWorld factories: bottling-line steps are fresh & configured', async () => {
+  const { default: lesson } = await import('../src/course/lessons/bottling-line.js')
+  for (const [i, s] of lesson.steps.entries()) {
+    const w = s.world()
+    assert.equal(w.byName('C101').produced, 0, `step ${i} fresh conveyor`)
+  }
+  const w3 = lesson.steps[2].world()
+  assert.equal(w3.byName('C101').running, true, 'step 3 line running')
+  // interlock check (step 4): hysteresis + low level → after PLC logic, line behaves
+  const w4 = lesson.steps[3].world()
+  assert.ok(w4.byName('T101').level < 0.25, 'step 4 starts low')
 })
 
 test('valve snaps to target without oscillation', () => {
