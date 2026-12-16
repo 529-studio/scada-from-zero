@@ -1,0 +1,36 @@
+// Strict allowlist sanitizer for lesson-authored rich text (DoD: no XSS).
+// DOM-free tokenizer: only whitelisted tags survive, with a whitelisted class
+// attribute; everything else — tags, attributes, entities in text — is escaped.
+// This replaces the old regex approach which could be bypassed by `<img …>`.
+
+const ALLOWED_TAGS = new Set(['b', 'strong', 'i', 'em', 'code', 'span', 'br'])
+const ALLOWED_CLASSES = new Set(['term'])   // <span class="term">PLC</span>
+
+const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'", '&nbsp;': ' ' }
+const decode = s => s.replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (full, e) => ENTITIES[full] ?? full)
+export const esc = s => String(s).replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+export function rich(html) {
+  let out = ''
+  const parts = String(html).split(/(<[^>]*>)/g)
+  for (const part of parts) {
+    if (!part) continue
+    if (part.startsWith('<') && part.endsWith('>')) {
+      const m = part.match(/^<\/?\s*([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>$/)
+      if (!m) continue                                  // malformed tag → drop
+      const tag = m[1].toLowerCase()
+      if (!ALLOWED_TAGS.has(tag)) continue              // unknown tag → drop entirely
+      const closing = part.startsWith('</')
+      if (tag === 'br') { out += '<br>'; continue }
+      if (closing) { out += `</${tag}>`; continue }
+      // opening tag: re-emit with only an allowlisted class attribute
+      const cls = part.match(/class\s*=\s*["']([^"']*)["']/)
+      const safeCls = cls && cls[1].split(/\s+/).filter(c => ALLOWED_CLASSES.has(c)).join(' ')
+      out += safeCls ? `<${tag} class="${safeCls}">` : `<${tag}>`
+    } else {
+      out += esc(decode(part))                          // text: decode then escape once
+    }
+  }
+  return out
+}

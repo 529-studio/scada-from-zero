@@ -1,20 +1,11 @@
 import './style.css'
+import './boot.js'
 import { modules, findLesson, nextLesson } from './course/index.js'
 import { progress } from './progress.js'
 import { Scene } from './engine/scene.js'
-import { esc } from './engine/scene.js'
+import { rich, esc } from './engine/sanitize.js'
 import { World } from './engine/sim.js'
 export { World, tank, pump, valve, plc, sensor, hysteresisLogic } from './engine/sim.js'
-
-// rich-text allowlist for lesson-authored content: only these tags pass through,
-// everything else is escaped. Lesson content is bundled/static today, but this
-// keeps the app safe if content ever moves to a CMS or user generation (DoD).
-const RICH = /^<\/?(b|strong|i|em|code|span|br)[^>]*>$|^[^<>]*$/
-function rich(html) {
-  return String(html).split(/(<[^>]+>)/g).map(part =>
-    part.startsWith('<') ? (RICH.test(part) ? part : esc(part)) : esc(part)
-  ).join('')
-}
 
 // every lesson exports makeWorld() + steps[].run(world)
 
@@ -164,7 +155,8 @@ function renderLesson(id) {
     const L = loaded.default
     lesson = L
     scene = new Scene($('#sim'))
-    applyStep(Math.min(step, L.steps.length - 1))
+    // defensive: clamp restored step into the actual step range
+    applyStep(Math.min(Math.max(0, Math.floor(step)), L.steps.length - 1))
     loop()
   })
 

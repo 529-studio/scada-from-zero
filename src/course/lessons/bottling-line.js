@@ -6,15 +6,20 @@ const makeWorld = (cfg = {}) => {
   resetIds()
   const w = new World()
   w.add(tank({ name: 'T101', cap: 60, level: cfg.level ?? 0.8 }))
-  w.add(pump({ name: 'P101', maxFlow: 2.5, running: cfg.pumpRunning ?? true }))
-  w.add(valve({ name: 'V102', open: cfg.valveOpen ?? 30 }))
+  // pump refills SLOWER than the filler draws (filler ~1 L per 2.2 s ≈ 0.45 L/s
+  // vs pump 0.22 L/s) so the tank visibly drains during the lesson
+  w.add(pump({ name: 'P101', maxFlow: 0.22, running: cfg.pumpRunning ?? true }))
+  w.add(valve({ name: 'V102', open: 0 }))        // demo line: no side outlet
   w.add(plc({ name: 'PLC', scanMs: 100, logic: () => {} }))
-  w.add(processLine({ pumpName: 'P101', tankName: 'T101', valveName: 'V102', maxFlow: 2.5 }))
+  w.add(processLine({ pumpName: 'P101', tankName: 'T101', valveName: 'V102', maxFlow: 0.22 }))
   const c = w.add(conveyor({ name: 'C101', running: cfg.lineRunning ?? false }))
-  w.add(filler({ name: 'F101' }))
+  w.add(filler({ name: 'F101', mode: cfg.blind ? 'timer' : 'position', dose: 1, period: 2.9 }))
   if (cfg.autoControl) {
     const plcE = w.byName('PLC')
-    plcE.logic = hysteresisLogic({ world: w, tankName: 'T101', pumpName: 'P101', lo: 0.25, hi: 0.85 })
+    plcE.logic = hysteresisLogic({
+      world: w, tankName: 'T101', pumpName: 'P101',
+      lo: 0.25, hi: 0.85, conveyorName: 'C101', LL: 0.15,
+    })
   }
   return w
 }
@@ -33,7 +38,7 @@ const sceneOf = () => ({
   ],
   links: [
     { from: 'P101', to: 'T101', kind: 'pipe', when: w => w.byName('P101')?.running },
-    { from: 'T101', to: 'V102', kind: 'pipe', when: w => (w.byName('V102')?.open ?? 0) > 1 && !w.byName('V102')?.stuck },
+    { from: 'T101', to: 'F101', kind: 'pipe', when: w => (w.byName('F101')?.busy ?? 0) > 0 },
     { from: 'PLC', to: 'P101', kind: 'wire', packet: 'data', rate: .4 },
     { from: 'PLC', to: 'C101', kind: 'wire', packet: 'data', rate: .4 },
     { from: 'PLC', to: 'F101', kind: 'wire', packet: 'data', rate: .4 },
@@ -41,12 +46,12 @@ const sceneOf = () => ({
 })
 
 const metrics = w => {
-  const t = w.byName('T101'), c = w.byName('C101'), p = w.byName('P101')
+  const t = w.byName('T101'), c = w.byName('C101'), p = w.byName('P101'), f = w.byName('F101')
   return [
-    { k: 'level', v: `${Math.round(t.level * 100)}%`, cls: t.level < 0.1 ? 'bad' : '' },
+    { k: 'level', v: `${Math.round(t.level * 100)}%`, cls: t.level <= 0.15 ? 'bad' : '' },
     { k: 'line', v: c.running ? 'RUN' : 'STOP', cls: c.running ? 'good' : '' },
     { k: 'pump', v: p.running ? 'ON' : 'OFF', cls: p.running ? 'good' : '' },
-    { k: 'bottles', v: String(c.produced) },
+    { k: 'bottles', v: `${c.filled}/${c.produced}` + (f.wasted ? ` (-${Math.round(f.wasted)}L)` : '') },
   ]
 }
 
@@ -56,7 +61,7 @@ export default {
   level: 'beginner',
   goals: [
     { text: 'Dây chuyền = các trạm nối tiếp: chiết → ghép nắp → đóng thùng', step: 2 },
-    { text: 'Mỗi trạm là một actuators được PLC điều phối theo nhịp', step: 3 },
+    { text: 'Mỗi trạm là các actuator được PLC điều phối theo nhịp', step: 3 },
     { text: 'Tank cấp cho filler — hết nước thì cả dây dừng', step: 4 },
   ],
   steps: [
@@ -75,7 +80,7 @@ export default {
       chapter: 'solution', short: 'Băng tải chạy',
       title: 'Conveyor: xương sống của dây chuyền',
       body: [
-        'Bấm chạy: <span class="term">C101</span> trở đi, chai trống được đưa vào từ đầu dây và trôi qua từng trạm. Đây mới chỉ là "đường"， chưa có gì được làm — nhưng đã thấy bài toán đầu tiên: chai đi quá nhanh qua trạm chiết thì chưa kịp đầy.',
+        'Bấm chạy: <span class="term">C101</span> trở đi, chai trống được đưa vào từ đầu dây và trôi qua từng trạm. Đây mới chỉ là "đường", chưa có gì được làm — nhưng đã thấy bài toán đầu tiên: chai đi quá nhanh qua trạm chiết thì chưa kịp đầy.',
         'Mỗi trạm cần biết "khi nào có chai dưới chân mình" — đó là việc của cảm biến + PLC, sẽ thấy ở bước sau.',
       ],
       callout: { kind: 'tip', text: 'Tốc độ băng tải công nghiệp thật: 20–80 m/phút, tức hàng trăm chai mỗi phút.' },
@@ -89,15 +94,15 @@ export default {
         'Trạm chiết <span class="term">F101</span> nhận lệnh từ PLC: khi cảm biến thấy chai ở vị trí, nó mở van rót trong đúng <code>nhịp</code> rồi đóng. Chai rời trạm đã đầy.',
         'Nước rót ra từ <b>T101</b> — bơm P101 bù liên tục. Hãy theo dõi mực bình giảm dần khi dây chạy: filler "ăn" từ bình nhiều hơn bơm bù được.',
       ],
-      callout: { kind: 'warn', text: 'Nếu tank cạn giữa dây chuyền → chai dởstück. Nhà máy thật có cảm biến mức thấp (LL) sẽ SLOW DOWN hoặc STOP dây trước khi cạn.' },
+      callout: { kind: 'warn', text: 'Nếu tank cạn giữa dây chuyền → chai bị rót dở. Nhà máy thật có cảm biến mức thấp (LL) sẽ SLOW DOWN hoặc STOP dây trước khi cạn.' },
       world: stepWorld({ lineRunning: true, pumpRunning: true, autoControl: true, level: 0.8 }),
       scene: sceneOf, metrics,
     },
     {
       chapter: 'technique', short: 'Hết nước',
-      title: 'Tank cạn — PLC ra lệnh dừng dây',
+      title: 'Tank chạm LL — PLC tự dừng dây',
       body: [
-        'Bây giờ bình bắt đầu ở mức thấp và bơm bù chậm hơn filler rót. Mực nước chạm <span class="term">LL</span> (level low), PLC buộc phải dừng conveyor — dừng có chủ đích, không phải sự cố.',
+        'Bây giờ bình bắt đầu ở mức thấp và bơm bù chậm hơn filler rót. Mực nước chạm <span class="term">LL</span> (level low 15%), PLC buộc phải dừng conveyor — dừng có chủ đích, không phải sự cố. Chú ý metric <b>Dây chuyền</b> chuyển STOP khi mức xuống ~15%.',
         'Đây là lần đầu bạn thấy <b>liên kết giữa các phần</b>: mức tank (module 02) quyết định vận hành dây chuyền (module 01). SCADA chính là thứ nhìn thấy được mối liên kết đó trên một màn hình.',
       ],
       callout: { kind: 'insight', text: '<b>Interlock</b>: điều kiện "KHÔNG được chạy nếu…". Ví dụ này: không chạy dây khi tank < LL.' },

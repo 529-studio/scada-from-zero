@@ -2,6 +2,49 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { World, tank, pump, valve, plc, processLine, conveyor, filler, hysteresisLogic, resetIds } from '../src/engine/sim.js'
+import { rich, esc } from '../src/engine/sanitize.js'
+
+// ─── sanitizer (DoD: no XSS) ─────────────────────────────────────────────────
+
+test('sanitizer strips script/img/iframe tags entirely', () => {
+  assert.equal(rich('<script>alert(1)</script>'), 'alert(1)')
+  assert.equal(rich('<img src=x onerror=alert(1)>'), '')
+  assert.equal(rich('<iframe src="evil"></iframe>'), '')
+  assert.equal(rich('<body onload=alert(1)>hi'), 'hi')
+  assert.equal(rich('<b onclick=alert(1)>bold</b>'), '<b>bold</b>')
+  assert.equal(rich('<span class="term" onmouseover=alert(1)>PLC</span>'), '<span class="term">PLC</span>')
+})
+
+test('sanitizer escapes trick nesting and keeps allowed formatting', () => {
+  // vector: '<<script>' — tokenizer sees '<' text + '<script>' tag; the '<' text
+  // must be escaped and the script tag dropped, leaving no executable markup
+  const out = rich('<<script>script>alert(1)</script>')
+  assert.ok(!out.includes('<script'), 'no script tag survives')
+  assert.ok(!out.includes('<'), 'no raw < survives')
+  assert.equal(rich('<b>bold</b> and <code>x &lt; 30%</code>'), '<b>bold</b> and <code>x &lt; 30%</code>')
+  assert.equal(rich('<span class="term">PLC</span>'), '<span class="term">PLC</span>')
+  assert.equal(esc('<b>&'), '&lt;b&gt;&amp;')
+})
+
+// ─── progress validation (major: non-integer steps crash applyStep) ─────────
+test('progress.load rejects non-integer / negative steps', async () => {
+  const store = {}
+  globalThis.localStorage = {
+    getItem: k => store[k] ?? null,
+    setItem: (k, v) => { store[k] = v },
+  }
+  // fresh module instance reads the corrupted store
+  store['sc:progress'] = JSON.stringify({ 'x': 1.5, 'y': -2, 'z': 'str', 'ok': 3 })
+  const mod = await import(`../src/progress.js?corrupt=${Math.random()}`)
+  const p = mod.progress
+  // corrupted values dropped, valid int kept; set() floors floats
+  assert.equal(p.get('x'), 0)
+  assert.equal(p.get('y'), 0)
+  assert.equal(p.get('z'), 0)
+  assert.equal(p.get('ok'), 3)
+  p.set('f', 2.9)
+  assert.ok(Number.isInteger(p.get('f')), `floored to int (${p.get('f')})`)
+})
 
 const mk = () => {
   resetIds()
@@ -119,14 +162,14 @@ test('filler fills bottles at its station and drains tank', () => {
 test('filler cannot drain tank below zero and rejects when tank empty', () => {
   resetIds()
   const w = new World()
-  const t = w.add(tank({ name: 'T', cap: 60, level: 0.02 }))  // 1.2 L — enough for 1 bottle
-  const c = w.add(conveyor({ name: 'C', running: true, speed: 1 }))
-  w.add(filler({ name: 'F', dose: 0.5 }))
+  const t = w.add(tank({ name: 'T', cap: 60, level: 0.02 }))  // 1.2 L — enough for 1 dose
+  const c = w.add(conveyor({ name: 'C', running: true, speed: 1, auto: false }))
+  w.add(filler({ name: 'F', dose: 1 }))
   c.spawn()
   for (let i = 0; i < 400; i++) w.step(0.1)
   assert.ok(Math.abs(t.vol - 0.2) < 1e-9, `first fill leaves 0.2 L (got ${t.vol})`)
   assert.equal(c.filled, 1)
-  c.spawn()                                   // second bottle: tank effectively empty
+  c.spawn()                                   // second bottle: tank below dose threshold
   for (let i = 0; i < 200; i++) w.step(0.1)
   assert.equal(c.filled, 1, 'no second fill — tank below threshold')
   assert.ok(t.vol >= 0)
@@ -143,6 +186,58 @@ test('lesson stepWorld factories: bottling-line steps are fresh & configured', a
   // interlock check (step 4): hysteresis + low level → after PLC logic, line behaves
   const w4 = lesson.steps[3].world()
   assert.ok(w4.byName('T101').level < 0.25, 'step 4 starts low')
+})
+
+// ─── audit round-1 blockers: LL interlock, blind fill, endpoint resolvability ─
+
+test('LL interlock: PLC stops conveyor below LL and restarts above (stepped sim)', async () => {
+  const { default: lesson } = await import('../src/course/lessons/bottling-line.js')
+  const w = lesson.steps[3].world()   // lineRunning + autoControl, level 0.18
+  const t = w.byName('T101'), c = w.byName('C101'), plcE = w.byName('PLC')
+  // run until the PLC scans and the interlock kicks in (needs to cross LL=15%)
+  let stopped = false
+  for (let i = 0; i < 1200; i++) {
+    w.step(0.1)
+    if (!c.running) { stopped = true; break }
+  }
+  assert.ok(stopped, 'interlock stopped the line at LL')
+  assert.ok(t.level <= 0.16, `level pinned near LL (${t.level.toFixed(2)})`)
+  // refill manually above LL → PLC must re-enable the line
+  t.vol = t.cap * 0.5; t.level = 0.5
+  plcE.logic()
+  assert.equal(c.running, true, 'line restarts when level > LL')
+})
+
+test('step 3: tank visibly drains — filler outpaces pump refill (stepped sim)', async () => {
+  const { default: lesson } = await import('../src/course/lessons/bottling-line.js')
+  const w = lesson.steps[2].world()   // level 0.8, line running, autoControl
+  const t = w.byName('T101')
+  for (let i = 0; i < 300; i++) w.step(0.1)   // 30 s of production
+  assert.ok(t.level < 0.8, `tank drained (${(t.level * 100).toFixed(0)}%)`)
+  assert.ok(t.level > 0.15, 'still above LL in this window (interlock not yet)')
+  assert.ok(w.byName('C101').filled > 3, 'bottles were filled along the way')
+})
+
+test('blind (timer) filler wastes product: bottles exit unfilled', async () => {
+  const { default: lesson } = await import('../src/course/lessons/bottling-line.js')
+  const w = lesson.steps[4].world()   // blind: true → filler mode 'timer'
+  const f = w.byName('F101'), c = w.byName('C101'), t = w.byName('T101')
+  assert.equal(f.mode, 'timer', 'pitfall step uses timer mode')
+  for (let i = 0; i < 400; i++) w.step(0.1)   // 40 s
+  assert.ok(f.wasted > 0, 'product wasted on the belt')
+  // poor yield: most exiting bottles are NOT filled
+  const yieldPct = c.filled / Math.max(1, c.produced)
+  assert.ok(yieldPct < 0.6, `yield low in blind mode (${(yieldPct * 100).toFixed(0)}%)`)
+  assert.ok(t.level < 0.8, 'tank still drained (waste included)')
+})
+
+test('bottling-line scene links resolve to scene entities', async () => {
+  const { default: lesson } = await import('../src/course/lessons/bottling-line.js')
+  const w = lesson.steps[2].world()
+  const spec = lesson.steps[2].scene(w)
+  const ids = new Set(spec.entities.map(e => e.id))
+  for (const l of spec.links)
+    assert.ok(ids.has(l.from) && ids.has(l.to), `link ${l.from}->${l.to} resolvable`)
 })
 
 test('valve snaps to target without oscillation', () => {

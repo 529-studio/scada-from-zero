@@ -109,26 +109,50 @@ export function conveyor({ speed = 1, name = 'conveyor', running = false, interv
       for (const b of this.bottles) b.x += this.speed * dt * 0.08
       // bottles exiting the line are counted & removed
       this.bottles = this.bottles.filter(b => {
-        if (b.x >= 1) { this.produced++; if (b.filled) this.filled++; if (b.capped) this.capped++; else this.rejected++; return false }
+        if (b.x >= 1) { this.produced++; if (b.filled) { this.filled++; this.capped++ } else this.rejected++; return false }
         return true
       })
     },
   }
 }
 
-// Filler station: dispenses product into bottles that stop beneath it
-export function filler({ dose = 1.2, name = 'filler' } = {}) {
+// Filler station: dispenses product into bottles beneath it.
+// mode 'position' (default): only fills a bottle inside the station window.
+// mode 'timer' (the pitfall): dispenses on a fixed cadence ignoring position —
+// product lands on the belt between bottles; bottles pass through unfilled.
+export function filler({ dose = 1.2, name = 'filler', mode = 'position', period = 3.7 } = {}) {
   return {
-    kind: 'filler', id: uid(), name, dose, busy: 0,
+    kind: 'filler', id: uid(), name, dose, mode, period, busy: 0, wasted: 0,
     step(dt, conveyor, tank) {
       if (this.busy > 0) { this.busy -= dt }
       if (!conveyor?.running || !tank) return
-      // fill any bottle currently in the station window
+      if (this.mode === 'timer') {
+        // blind dispensing: squirt every `period` seconds no matter what is below
+        this._t = (this._t ?? 0) + dt
+        if (this._t >= this.period && tank.vol > 0.5) {
+          this._t = 0
+          const under = conveyor.bottles.some(b => Math.abs(b.x - 0.35) < 0.04 && !b.filled)
+          if (under) {
+            const b = conveyor.bottles.find(b => Math.abs(b.x - 0.35) < 0.04 && !b.filled)
+            b.filled = true
+            tank.vol = clamp(tank.vol - this.dose, 0, tank.cap)
+            tank.level = tank.vol / tank.cap
+            this.busy = this.dose
+          } else {
+            this.wasted += this.dose                       // product on the floor
+            tank.vol = clamp(tank.vol - this.dose, 0, tank.cap)
+            tank.level = tank.vol / tank.cap
+          }
+        }
+        return
+      }
+      // position mode: fill any bottle currently in the station window
       for (const b of conveyor.bottles) {
         if (!b.filled && Math.abs(b.x - 0.35) < 0.04 && this.busy <= 0 && tank.vol > 0.5) {
           b.filled = true
           this.busy = this.dose
-          tank.vol = clamp(tank.vol - 1, 0, tank.cap)
+          tank.vol = clamp(tank.vol - this.dose, 0, tank.cap)
+          tank.level = tank.vol / tank.cap
         }
       }
     },
@@ -155,11 +179,16 @@ export class World {
 
 // ─── Typical control loop: pump keeps tank between two levels ────────────────
 // (used by open/closed-loop lessons; deliberately crude so PID has room)
-export function hysteresisLogic({ world, tankName, pumpName, lo = 0.3, hi = 0.8 }) {
+export function hysteresisLogic({ world, tankName, pumpName, lo = 0.3, hi = 0.8, conveyorName = null, LL = 0.15 }) {
   return () => {
     const t = world.byName(tankName), p = world.byName(pumpName)
     if (!t || !p) return
     if (t.level < lo) p.running = true
     if (t.level > hi) p.running = false
+    // interlock: line must not run when tank is at/below LL (low-low level)
+    if (conveyorName) {
+      const c = world.byName(conveyorName)
+      if (c) c.running = t.level > LL
+    }
   }
 }
