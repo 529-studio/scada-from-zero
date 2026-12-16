@@ -17,7 +17,6 @@ export default {
     level: 'Mức bình', pump: 'Bơm', scan: 'Chu kỳ scan', scans: 'Số scan',
     flow: 'Lưu lượng', alarms: 'Báo động', mode: 'Chế độ', errors: 'Tràn/cạn',
   },
-  lesson_scancycle: { title: 'Chu kỳ scan', },
   lessons: {
     'scan-cycle': { title: 'Chu kỳ scan: Đọc — Nghĩ — Ghi' },
     'tank-control': { title: 'Điều khiển bình chứa' },

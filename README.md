@@ -16,12 +16,16 @@ npm run build
 
 ```
 src/
-├─ main.js            # router + boot
+├─ main.js            # router + lesson runner
+├─ progress.js        # localStorage progress (validated)
 ├─ engine/
 │  ├─ sim.js          # mô phỏng vật lý thật: tank, pump, valve, PLC scan
 │  └─ scene.js        # SVG isometric renderer + packets
-├─ course/lessons/    # mỗi lesson 1 file: steps + scene DSL
+├─ course/
+│  ├─ index.js        # course map: 9 modules
+│  └─ lessons/        # mỗi lesson 1 file: makeWorld + steps[].world/scene/metrics
 └─ i18n/              # vi / en
+test/                 # node:test — sim physics + audit regressions
 ```
 
 Nguyên tắc: **metrics là con số thật tính từ sim**, không hardcode. Mỗi lesson chỉ đặt điều kiện ban đầu + tham số.
@@ -29,6 +33,6 @@ Nguyên tắc: **metrics là con số thật tính từ sim**, không hardcode. 
 ## Roadmap
 
 - [x] S1: sim engine + scene engine + lesson "Chu kỳ scan"
-- [ ] S2: course map, routing, progress
+- [x] S2: course map, routing, progress (→ `dev`)
 - [ ] S3: modules 01–04
 - [ ] S4: sandbox mode
