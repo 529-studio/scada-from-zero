@@ -16,7 +16,7 @@ export const progress = {
   get: id => state[id] ?? 0,
   set(id, step) {
     step = Math.floor(step)
-    if (step > (state[id] ?? 0)) { state[id] = step; save() }
+    if (!(id in state) || step > state[id]) { state[id] = step; save() }
   },
   // a lesson counts as seen once at least its first step was reached
   done: id => (state[id] ?? 0) > 0,

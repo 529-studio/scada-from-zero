@@ -34,6 +34,15 @@ public/_headers       # security headers (Netlify/CF Pages)
 
 Nguyên tắc: **metrics là con số thật tính từ sim**, không hardcode. Mỗi lesson chỉ đặt điều kiện ban đầu + tham số.
 
+## CI guard
+
+```bash
+npm test && npm run build \
+  && ! grep -q 'src="/src/' dist/index.html \
+  && test -f dist/boot.js
+```
+(đảm bảo boot script được bundle vào dist, không rò rỉ tham chiếu /src)
+
 ## Roadmap
 
 - [x] S1: sim engine + scene engine + lesson "Chu kỳ scan"

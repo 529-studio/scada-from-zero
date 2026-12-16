@@ -5,8 +5,13 @@ try {
   if (JSON.parse(localStorage.getItem('sc:theme')) === 'dark') document.documentElement.dataset.theme = 'dark'
 } catch {}
 try {
-  const lang = JSON.parse(localStorage.getItem('sc:lang'))
-  document.documentElement.dataset.lang = lang === 'en' || lang === 'vi' ? lang : 'vi'
+  document.documentElement.dataset.lang =
+    (JSON.parse(localStorage.getItem('sc:lang')) === 'en') ? 'en'
+    : (JSON.parse(localStorage.getItem('sc:lang')) === 'vi') ? 'vi' : 'vi'
 } catch {
   document.documentElement.dataset.lang = 'vi'
 }
+// keep <html lang> in sync for a11y/SEO
+try {
+  document.documentElement.lang = document.documentElement.dataset.lang
+} catch {}

@@ -179,8 +179,7 @@ export class World {
 
 // ─── Typical control loop: pump keeps tank between two levels ────────────────
 // (used by open/closed-loop lessons; deliberately crude so PID has room)
-export function hysteresisLogic({ world, tankName, pumpName, lo = 0.3, hi = 0.8, conveyorName = null, LL = 0.15, LLreset = 0.2 }) {
-  return () => {
+export function hysteresisLogic({ world, tankName, pumpName, lo = 0.3, hi = 0.8, conveyorName = null, LL = 0.15, LLreset = 0.2 }) {  return () => {
     const t = world.byName(tankName), p = world.byName(pumpName)
     if (!t || !p) return
     if (t.level < lo) p.running = true

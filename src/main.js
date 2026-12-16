@@ -15,6 +15,12 @@ const t = () => (document.documentElement.dataset.lang === 'en' ? en : vi)
 const $ = s => document.querySelector(s)
 const app = $('#app')
 
+// lang toggle also updates <html lang> for a11y
+const setLang = l => {
+  document.documentElement.dataset.lang = l
+  document.documentElement.lang = l
+}
+
 // ─── boot ────────────────────────────────────────────────────────────────────
 function boot() {
   if (renderLesson?._cleanup) { renderLesson._cleanup(); renderLesson._cleanup = null }
@@ -55,8 +61,9 @@ function themeBtn() {
     lang.id = 'lang-btn'; lang.className = 'lang-btn'
     lang.onclick = () => {
       const next = document.documentElement.dataset.lang === 'en' ? 'vi' : 'en'
-      document.documentElement.dataset.lang = next
+      setLang(next)
       try { localStorage.setItem('sc:lang', JSON.stringify(next)) } catch {}
+      renderMetrics._prevKey = null
       boot()
     }
     document.body.appendChild(lang)
@@ -212,8 +219,11 @@ function renderLesson(id) {
   function renderMetrics(cur) {
     if (!cur.metrics) { $('#metrics').innerHTML = ''; renderMetrics._prev = null; return }
     const next = cur.metrics(world)
-    // update text only when values changed — avoids innerHTML rebuild at 60fps
-    if (JSON.stringify(next) === renderMetrics._prev) return
+    // update text only when values changed — avoids innerHTML rebuild at 60fps.
+    // keyed by lesson+step+lang so a fresh mount always renders its first frame.
+    const key = `${id}:${stepIdx}:${document.documentElement.dataset.lang}`
+    if (key === renderMetrics._prevKey && JSON.stringify(next) === renderMetrics._prev) return
+    renderMetrics._prevKey = key
     renderMetrics._prev = JSON.stringify(next)
     $('#metrics').innerHTML = next.map(m =>
       `<div class="metric"><div class="k">${esc(T.metrics[m.k] ?? m.k)}</div><div class="v ${esc(m.cls ?? '')}">${esc(m.v)}</div></div>`).join('')

@@ -2,8 +2,6 @@
 // Renders a scene spec (entities + links) as SVG. Entities carry state
 // (heat, dead, level...) that the renderer visualizes each frame.
 
-import { esc } from './sanitize.js'
-
 const NS = 'http://www.w3.org/2000/svg'
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
@@ -87,7 +85,7 @@ export class Scene {
   // one animation frame; dt in seconds
   frame(dt, world) {
     for (const [id, e] of this.entities) {
-      const st = world?.get(id) ?? e.spec
+      const st = world?.byName(id) ?? e.spec
       // state classes
       e.el.classList.toggle('is-hot', (st.heat ?? 0) > 0.55)
       e.el.classList.toggle('is-dead', !!st.dead)
