@@ -3,6 +3,7 @@
 // (heat, dead, level...) that the renderer visualizes each frame.
 
 const NS = 'http://www.w3.org/2000/svg'
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 
 export function svgEl(tag, attrs = {}, parent) {
   const el = document.createElementNS(NS, tag)
@@ -89,10 +90,14 @@ export class Scene {
       e.el.classList.toggle('is-hot', (st.heat ?? 0) > 0.55)
       e.el.classList.toggle('is-dead', !!st.dead)
       e.el.classList.toggle('is-running', !!st.running)
-      // tank fill
+      // tank fill: rises from the bottom (y=17) as level grows
       if (e.spec.type === 'tank' && st.level != null) {
         const fill = e.body.querySelector('.tank-fill')
-        if (fill) fill.setAttribute('height', String(64 * clamp(st.level, 0, 1)))
+        if (fill) {
+          const h = 62 * clamp(st.level, 0, 1)
+          fill.setAttribute('height', String(h))
+          fill.setAttribute('y', String(17 - h))
+        }
       }
       // pump rotor
       if (e.spec.type === 'pump') {
@@ -137,8 +142,6 @@ const DRAW = {
   tank(el, s) {
     svgEl('ellipse', { cx: 0, cy: -46, rx: 34, ry: 12, class: 'band tank-top' }, el)
     svgEl('rect', { x: -34, y: -46, width: 68, height: 64, class: 'band tank-wall' }, el)
-    svgEl('clipPath', { id: `clip-${s.id}` },
-      svgEl('rect', { x: -33, y: -45, width: 66, height: 62 }, null)).closest?.('clipPath')
     const clip = svgEl('clipPath', { id: `clip-${s.id}` })
     svgEl('rect', { x: -33, y: -45, width: 66, height: 62 }, clip)
     el.appendChild(clip)
@@ -149,8 +152,8 @@ const DRAW = {
   pump(el) {
     svgEl('rect', { x: -26, y: -8, width: 52, height: 30, rx: 4, class: 'band pump-body' }, el)
     svgEl('circle', { cx: 0, cy: 6, r: 13, class: 'band pump-face' }, el)
-    svgEl('g', { class: 'rotor' }, el).appendChild(
-      svgEl('path', { d: 'M 0 6 L 0 -5 M 0 6 L 10 11 M 0 6 L -10 11', class: 'ink thin' }))
+    const rotor = svgEl('g', { class: 'rotor' }, el)
+    svgEl('path', { d: 'M 0 6 L 0 -5 M 0 6 L 10 11 M 0 6 L -10 11', class: 'ink thin' }, rotor)
     svgEl('rect', { x: -10, y: -20, width: 20, height: 12, rx: 3, class: 'band pump-motor' }, el)
   },
   valve(el) {

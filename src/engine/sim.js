@@ -4,7 +4,6 @@
 // computed here, never hardcoded.
 
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
-
 let nextId = 1
 export const uid = () => `e${nextId++}`
 export const resetIds = () => { nextId = 1 }
@@ -37,11 +36,14 @@ export function pump({ maxFlow = 4, running = false, speed = 1, name = 'pump' } 
 export function valve({ open = 0, name = 'valve', stuck = false } = {}) {
   return {
     kind: 'valve', id: uid(), name, open, target: open, stuck,
-    flow(maxFlow) { return (this.stuck ? this.open : this.open / 100) * maxFlow },
+    flow(maxFlow) { return (this.open / 100) * maxFlow },
     step(dt, rate = 60) {
       if (this.stuck) return
+      if (this.open === this.target) return
       const dir = Math.sign(this.target - this.open)
-      this.open = clamp(this.open + dir * rate * dt, 0, 100)
+      const next = this.open + dir * rate * dt
+      // snap at target — never oscillate around it
+      this.open = dir > 0 ? Math.min(next, this.target) : Math.max(next, this.target)
     },
   }
 }
@@ -74,11 +76,26 @@ export function plc({ logic = () => {}, name = 'PLC', scanMs = 100 } = {}) {
   }
 }
 
+// ─── Process line: wires pump → tank → valve so flows actually integrate ────
+export function processLine({ pumpName, tankName, valveName, maxFlow = 3.4, name = 'line' } = {}) {
+  return {
+    kind: 'line', id: uid(), name,
+    step() {
+      const w = this.world
+      if (!w) return
+      const t = w.byName(tankName), p = w.byName(pumpName), v = w.byName(valveName)
+      if (!t || !p || !v) return
+      if (p.running) t.inflow += p.flow()
+      t.outflow += v.flow(maxFlow)
+    },
+  }
+}
+
 // ─── World ───────────────────────────────────────────────────────────────────
 
 export class World {
   constructor() { this.entities = new Map(); this.t = 0 }
-  add(e) { this.entities.set(e.id, e); return e }
+  add(e) { e.world = this; this.entities.set(e.id, e); return e }
   get(id) { return this.entities.get(id) }
   byName(n) { return [...this.entities.values()].find(e => e.name === n) }
   step(dt) {

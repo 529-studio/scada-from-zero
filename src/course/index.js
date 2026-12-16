@@ -1,0 +1,62 @@
+// Course map: 9 modules → lessons. Mirror of designed-to-scale's structure.
+const M = (id, num, title, color, lessons) => ({ id, num, title, color, lessons })
+const L = (id, title, ready = false) => ({ id, title, ready })
+
+export const modules = [
+  M('plant', '01', 'Nhà máy & Dây chuyền', 'amber', [
+    L('bottling-line', 'Một dây chuyền chiết rót hoạt động thế nào'),
+    L('sensors-actuators', 'Sensor & Actuator'),
+    L('manual-auto', 'Từ công tắc tay đến tự động hóa'),
+  ]),
+  M('plc', '02', 'PLC & Vòng điều khiển', 'green', [
+    L('scan-cycle', 'Chu kỳ scan: Đọc — Nghĩ — Ghi', true),
+    L('tank-control', 'Điều khiển bình chứa: open vs closed loop'),
+    L('pid', 'PID: bình nước không tràn'),
+  ]),
+  M('scada', '03', 'SCADA & HMI', 'violet', [
+    L('plc-scada-hmi', 'PLC vs SCADA vs HMI'),
+    L('tags-scanrate', 'Tags, data types & scan rate'),
+    L('historian', 'Historian & trends'),
+  ]),
+  M('comms', '04', 'Giao tiếp công nghiệp', 'orange', [
+    L('polling-rbe', 'Polling vs report-by-exception'),
+    L('modbus', 'Modbus: bảng thanh ghi'),
+    L('opcua', 'OPC UA'),
+    L('mqtt-cloud', 'MQTT & cloud SCADA'),
+  ]),
+  M('alarms', '05', 'Báo động', 'rose', [
+    L('alarm-lifecycle', 'Alarm lifecycle'),
+    L('alarm-priority', 'Priority & shelving'),
+    L('alarm-flood', 'Alarm flooding'),
+  ]),
+  M('safety', '06', 'Điều khiển & An toàn', 'red', [
+    L('interlocks', 'Interlocks & E-stop'),
+    L('failsafe', 'Fail-safe design'),
+    L('handover', 'Manual/Auto handover'),
+  ]),
+  M('reliability', '07', 'Độ tin cậy', 'blue', [
+    L('stale-watchdog', 'Stale data & watchdog'),
+    L('redundant-plc', 'Redundant PLC'),
+    L('scada-failover', 'Failover SCADA server'),
+  ]),
+  M('otsec', '08', 'Bảo mật OT', 'teal', [
+    L('purdue', 'Purdue model'),
+    L('it-ot', 'IT vs OT mindset'),
+    L('stuxnet', 'Stuxnet & bài học'),
+  ]),
+  M('design', '09', 'Thiết kế toàn hệ thống', 'slate', [
+    L('design-water', 'Thiết kế trạm cấp nước'),
+    L('design-bottling', 'Thiết kế dây chuyền chiết rót'),
+    L('design-interview', 'Thiết kế phỏng vấn SCADA'),
+  ]),
+]
+
+export const lessons = modules.flatMap(m => m.lessons.map((l, i) => ({ ...l, module: m, index: i + 1, of: m.lessons.length })))
+
+export const findLesson = id => lessons.find(l => l.id === id)
+// next *playable* lesson — skips ones not implemented yet
+export const nextLesson = id => {
+  const i = lessons.findIndex(l => l.id === id)
+  if (i < 0) return null
+  return lessons.slice(i + 1).find(l => l.ready) ?? null
+}
