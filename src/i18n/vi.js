@@ -41,6 +41,8 @@ export default {
     unacked: 'Chưa xác nhận', criticaldelay: 'Trễ ACK P1', top: 'Ưu tiên cao nhất',
     shelved: 'Shelved', per10min: 'Alarm/10 phút', suppressed: 'Bị chặn', chatter: 'Chattering',
     active: 'Đang hoạt động', acks: 'Số ACK',
+    relay: 'Rơ-le an toàn', stuck: 'Ngõ ra PLC',
+    ma: 'Vòng tín hiệu', quality: 'Chất lượng', bump: 'Giật',
   },
   lessons: {
     'scan-cycle': { title: 'Chu kỳ scan: Đọc — Nghĩ — Ghi' },

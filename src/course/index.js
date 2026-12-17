@@ -30,9 +30,9 @@ export const modules = [
     L('alarm-flood', 'Alarm flooding', true),
   ]),
   M('safety', '06', 'Điều khiển & An toàn', 'red', [
-    L('interlocks', 'Interlocks & E-stop'),
-    L('failsafe', 'Fail-safe design'),
-    L('handover', 'Manual/Auto handover'),
+    L('interlocks', 'Interlocks & E-stop', true),
+    L('failsafe', 'Fail-safe design', true),
+    L('handover', 'Manual/Auto handover', true),
   ]),
   M('reliability', '07', 'Độ tin cậy', 'blue', [
     L('stale-watchdog', 'Stale data & watchdog'),

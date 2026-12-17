@@ -41,6 +41,8 @@ export default {
     unacked: 'Unacknowledged', criticaldelay: 'Critical ack delay', top: 'Top priority',
     shelved: 'Shelved', per10min: 'Alarms/10 min', suppressed: 'Suppressed', chatter: 'Chattering',
     active: 'Active', acks: 'Acks',
+    relay: 'Safety relay', stuck: 'PLC output',
+    ma: 'Loop signal', quality: 'Quality', bump: 'Bump',
   },
   lessons: {
     'scan-cycle': { title: 'The scan cycle: Read — Think — Write' },
