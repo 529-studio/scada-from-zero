@@ -61,6 +61,8 @@ npm test && npm run build \
   - [x] S3c: module 02 — tank-control, pid
   - [x] S3d: module 03 — plc-scada-hmi, tags-scanrate, historian
   - [x] S3e: module 04 — polling-rbe, modbus, opcua, mqtt-cloud
-  - [ ] S3f: modules 05–09 — alarms, safety, reliability, otsec, design
+  - [x] S3f: module 05 — alarm-lifecycle, alarm-priority, alarm-flood
+  - [x] S3g: module 06 — interlocks, failsafe, handover
+  - [ ] S3h: modules 07–09 — reliability, otsec, design
 - [ ] S4: sandbox mode
 - [x] CI + deploy pipeline (GitHub Actions → Pages)
