@@ -24,6 +24,7 @@ const makeWorld = (cfg = {}) => {
   w.add(processLine({ pumpName: 'P101', tankName: 'T101', valveName: 'V101', maxFlow: 3.2 }))
   w.add(demandLine({ valveName: 'V102', tankName: 'T101', maxFlow: 3.6 }))
   w._auto = !!cfg.autoControl
+  w._target = (((cfg.lo ?? 0.4) + (cfg.hi ?? 0.6)) / 2) * 100
   if (cfg.autoControl) {
     const c = w.byName('PLC')
     let logic = hysteresisLogic({
@@ -67,7 +68,7 @@ const metrics = (w) => {
   const t = w.byName('T101'), p = w.byName('P101'), v = w.byName('V102')
   return [
     { k: 'level', v: `${Math.round(t.level * 100)}%`, cls: t.level >= 0.98 || t.level <= 0.02 ? 'bad' : '' },
-    { k: 'target', v: '50%' },
+    { k: 'target', v: `${Math.round(w._target)}%` },
     { k: 'output', v: p.running ? 'ON' : 'OFF', cls: p.running ? 'good' : '' },
     { k: 'error', v: `${Math.round(Math.abs(50 - t.level * 100))}%` },
     { k: 'demand', v: `${Math.round(v.open)}%` },
@@ -101,11 +102,11 @@ export default {
       chapter: 'problem', short: 'Nhu cầu tăng',
       title: 'Open loop không biết dừng — bình tràn',
       body: [
-        'Mức đã lên 100% mà bơm vẫn ON — metric <b>Mức bình</b> kẹt đỏ ở 100%, không ai tắt bơm vì open loop không hề nhìn mức. Trong nhà máy thật, lúc này nước tràn qua miệng bình và <span class="term">alarm</span> mới hú.',
+        'Bình đã gần đầy (98%) mà bơm vẫn ON — chỉ vài giây sau metric <b>Mức bình</b> kẹt đỏ ở 100%, không ai tắt bơm vì open loop không hề nhìn mức. Trong nhà máy thật, lúc này nước tràn qua miệng bình và <span class="term">alarm</span> mới hú.',
         'Open loop không sai lệnh — nó thiếu <i>phản hồi</i>: không cảm biến, không so sánh với mục tiêu, nên không bao giờ dừng đúng lúc.',
       ],
       callout: { kind: 'warn', text: 'Open loop chỉ "đúng" khi thế giới đứng yên. Không phản hồi thì không ai biết hồ đã đầy — tràn là câu hỏi khi nào, không phải có hay không.' },
-      world: stepWorld({ pumpRunning: true, demand: 40, level: 0.5 }),
+      world: stepWorld({ pumpRunning: true, demand: 40, level: 0.98 }),
       scene: sceneOf, metrics,
     },
     {
@@ -121,12 +122,12 @@ export default {
     },
     {
       chapter: 'technique', short: 'Giữ dải bất chấp',
-      title: 'Nhu cầu tăng đột biến — vòng tự bù',
+      title: 'Nhu cầu vượt công suất — vòng không tạo thêm nước',
       body: [
         'Cùng cấu hình, nhưng từ giây thứ 10 dây chuyền tăng tốc: van <span class="term">V102</span> mở toang 100% — nhu cầu xả 3.6 l/s, vượt công suất bơm 2.8 l/s.',
-        'PLC <i>đo được</i> sự thay đổi này qua mức bình: mức rơi chạm <b>40%</b> là bơm ON và giữ ON liên tục vì dù chạy hết cỡ mức vẫn kẹt trong dải thấp — vòng phản ứng theo thực tế, không theo lịch. Open loop ở bước 2 cũng gặp cảnh tương tự nhưng làm ngơ.',
+        'PLC <i>đo được</i> sự thay đổi này qua mức bình: chạm <b>40%</b> là bơm ON và giữ ON liên tục. Nhưng bơm hết cỡ vẫn thiếu 0.8 l/s — mức tiếp tục rơi về 0 và bơm chạy khô. Đây là giới hạn thật của điều khiển: vòng lặp giỏi <i>phản ứng</i>, nhưng không thể tạo ra nước. Muốn cứu phải giảm tải dây chuyền hoặc tăng công suất cấp.',
       ],
-      callout: { kind: 'tip', text: 'Closed loop không hứa giữ được mức trong mọi tình huống — nhưng nó ít nhất <i>phản ứng</i>: bơm chạy hết công suất thay vì tắt theo dự kiến.' },
+      callout: { kind: 'warn', text: 'Closed loop không hứa giữ được mức trong mọi tình huống. Khi cầu > cung, mọi thuật toán đều thua — phải can thiệp vào <i>hệ</i>, không phải vào tham số.' },
       world: stepWorld({ autoControl: true, demand: 40, level: 0.5, disturbAt: 10, disturbOpen: 100 }),
       scene: sceneOf, metrics,
     },

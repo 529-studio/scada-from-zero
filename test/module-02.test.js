@@ -206,6 +206,36 @@ test('PID reaches setpoint with a smaller overshoot than PI', async () => {
   assert.ok(Math.abs(60 - piPeak) > 0, 'sanity: peaks recorded')
 })
 
+test('integral windup: without anti-windup the integral runs away and the tank overfills', async () => {
+  const { makeWorld } = await import('../src/course/lessons/pid.js')
+  const run = (aw) => {
+    const w = makeWorld({ tuning: 'PI', level: 0.6, demand: 100, disturbBackAt: 30, disturbBackOpen: 40, aw })
+    let maxI = 0
+    for (let i = 0; i < 1800; i++) { w.step(0.1); maxI = Math.max(maxI, w._pid.integral) }
+    return { peak: w._peak, maxI }
+  }
+  const off = run(false), on = run(true)
+  assert.ok(off.maxI > 500, `integral winds up without anti-windup (${off.maxI.toFixed(0)}%)`)
+  assert.ok(on.maxI <= 100, `anti-windup holds the integral (${on.maxI.toFixed(0)}%)`)
+  assert.ok(off.peak >= 99, `windup overfills the tank (${off.peak.toFixed(1)}%)`)
+  assert.ok(on.peak < off.peak - 20,
+    `anti-windup keeps the overshoot small (${on.peak.toFixed(1)}% vs ${off.peak.toFixed(1)}%)`)
+})
+
+test('pid lesson: the controller reads the sensor, not the truth', async () => {
+  const { makeWorld } = await import('../src/course/lessons/pid.js')
+  const w = makeWorld({ tuning: 'PI', level: 0.3, demand: 40 })
+  for (let i = 0; i < 20; i++) w.step(0.1)
+  const t = w.byName('T101'), s = w.byName('LT101')
+  assert.ok(Math.abs(s.value - t.level) < 1e-9, `sensor tracks level (${s.value} vs ${t.level})`)
+  // a flatlined sensor must freeze the loop's feedback (real OT failure mode)
+  s.failed = true
+  const before = s.value
+  t.vol = t.cap * 0.1; t.level = 0.1
+  w.step(0.1)
+  assert.equal(s.value, before, 'failed sensor flatlines')
+})
+
 test('no NaN/Infinity anywhere in lesson worlds after long simulated time', () => {
   for (const [id, L] of Object.entries(lessons)) {
     for (const [i, s] of L.steps.entries()) {

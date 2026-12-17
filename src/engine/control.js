@@ -60,7 +60,11 @@ export function pidController({
       const saturatedHi = provisional >= outMax && error > 0
       const saturatedLo = provisional <= outMin && error < 0
       if (!antiWindup || (!saturatedHi && !saturatedLo)) integral += ki * error * dtStep
-      integral = clamp(integral, outMin, outMax)   // belt and braces
+      // With anti-windup ON the integral is held inside the output range.
+      // With it OFF the integral is allowed to "wind up" — that is the bug
+      // this lesson demonstrates, so it must NOT be silently clamped.
+      if (antiWindup) integral = clamp(integral, outMin, outMax)
+      else integral = clamp(integral, -1e6, 1e6)   // numeric guard only
 
       output = clamp(kp * error + integral + dTerm, outMin, outMax)
       lastError = error

@@ -38,6 +38,7 @@ const makeWorld = (cfg = {}) => {
   const p = w.add(pump({ name: 'P101', maxFlow: 3, running: true, speed: cfg.speed0 ?? 0 }))
   w.add(valve({ name: 'V102', open: cfg.demand ?? 40 }))            // van xả theo nhu cầu
   w.add(sensor({ name: 'LT101', read: () => t.level }))
+  const s = w.byName('LT101')
   const dt = 0.1
   const c = w.add(plc({ name: 'PLC', scanMs: 100, logic: () => {} }))
   const L1 = w.add(pumpLine({ tankName: 'T101', pumpName: 'P101' }))
@@ -70,7 +71,7 @@ const makeWorld = (cfg = {}) => {
     w._pid = pid
     const inner = c.logic
     c.logic = () => {
-      const u = pid.update(t.level * 100, dt)
+      const u = pid.update(s.value * 100, dt)   // feedback from the real sensor
       p.speed = u / 100
       inner()
     }
@@ -128,10 +129,10 @@ export default {
   steps: [
     {
       chapter: 'problem', short: 'Mở hết công suất',
-      title: 'Bơm 100% — vượt đích 22%',
+      title: 'Bơm 100% — tràn trước khi kịp tắt',
       body: [
         'Lại là trạm nước: bình <span class="term">T101</span> đang 30%, van xả <span class="term">V102</span> mở 40% (1.44 l/s), mục tiêu giữ mức <b>60%</b>. Cảm biến <span class="term">LT101</span> đo liên tục.',
-        'Vận hành viên chọn cách thô nhất: bơm <span class="term">P101</span> chạy 100% tới khi đủ 60% rồi… tự xử. Xem metric <b>Đỉnh (peak)</b>: mức chạm trần <b>100%</b> — bơm 3.0 l/s chỉ mất ~10 giây để đẩy bình đầy, nhanh hơn mọi phản xạ của người.',
+        'Vận hành viên chọn cách thô nhất: bơm <span class="term">P101</span> chạy 100% tới khi đủ 60% rồi… tự xử. Bơm 3.0 l/s, van lấy 1.44 l/s — bình đầy trong ~45 giây. Xem metric <b>Đỉnh (peak)</b>: mức chạm trần <b>100%</b>, vượt đích <b>40 điểm</b> phần trăm. Không ai kịp tắt trong 45 giây đó.',
       ],
       callout: { kind: 'warn', text: 'Bơm 100% chỉ dừng khi mức <i>đã vượt</i> 60% — và 40% bình còn trống bị lấp trong chớp mắt. Trong nhà máy thật, đó là tràn.' },
       world: stepWorld({ manual: 'on', level: 0.3, demand: 40 }),
@@ -139,13 +140,13 @@ export default {
     },
     {
       chapter: 'problem', short: 'Hạ còn 50%',
-      title: 'Bơm 50% — mãi mãi không tới đích',
+      title: 'Bơm 50% — càng chạy càng xa đích',
       body: [
-        'Hạ bơm xuống 50% cho "nhẹ tay": mức leo chậm rồi… đứng im ở ~35%. Không bao giờ tới 60%.',
-        'Vì sao? Bơm 50% = 1.5 l/s, van xả lấy 1.44 l/s — gần cân bằng nhưng <i>vẫn thua</i> một chút. Muốn đúng 60% phải canh tốc độ chính xác đến từng phần trăm — và canh lại mỗi khi nhu cầu đổi. Đây là giới hạn của điều khiển tay.',
+        'Hạ bơm xuống 50% cho "nhẹ tay": bơm 1.5 l/s, van lấy 1.62 l/s (nhu cầu 45%) — thiếu 0.12 l/s. Mức không leo mà <i>tụt</i>: sau một phút rơi từ 30% xuống ~23%, và càng chạy càng xa đích 60%.',
+        'Vì sao? Muốn đúng 60% phải canh tốc độ chính xác đến từng phần trăm — và canh lại mỗi khi nhu cầu đổi. Đây là giới hạn của điều khiển tay: một con số cố định không thể đúng cho mọi lúc.',
       ],
       callout: { kind: 'insight', text: 'Cân bằng lưu lượng quyết định mức dừng — không phải mục tiêu của bạn. Muốn đúng đích, cần thứ gì đó <b>đo sai lệch</b> và sửa liên tục.' },
-      world: stepWorld({ manual: 'half', level: 0.3, demand: 40 }),
+      world: stepWorld({ manual: 'half', level: 0.3, demand: 45 }),
       scene: sceneOf, metrics,
     },
     {
@@ -185,8 +186,8 @@ export default {
       chapter: 'pitfall', short: 'Integral windup',
       title: 'Cạm bẫy: tích phân "quấn lên" khi bơm bế tắc',
       body: [
-        'Cảnh thực tế: dây chiết lấy nước hết công suất — van <span class="term">V102</span> mở 100% (3.6 l/s) trong khi bơm tối đa 3.0 l/s. Mức rơi dù bơm chạy 100%. Sai lệch không mất đi, tích phân cứ <b>quấn lên</b> — metric <b>Tích phân</b> kẹt ở <b>100%</b> (giới hạn ngõ ra).',
-        'Ở giây thứ 30, nhu cầu trở lại 40%. Mức leo lên… nhưng đống tích phân đã quấn tới trần <b>100%</b> giữ bơm ở 100% — tới tận khi mức <b>vượt đích</b> (~62%) ngõ ra mới chịu nhả. <b>Đỉnh</b> chạm ~64%: vọt lố ~4% ngay sau một cuộc khủng hoảng đã kết thúc. Đây là <span class="term">integral windup</span>; bộ điều khiển thật chống bằng <span class="term">anti-windup</span>: ngừng cộng tích phân khi ngõ ra đã bão hoà.',
+        'Cảnh thực tế: dây chiết lấy nước hết công suất — van <span class="term">V102</span> mở 100% (3.6 l/s) trong khi bơm tối đa 3.0 l/s. Mức rơi từ 60% xuống ~35% dù bơm chạy 100%. Sai lệch dương kéo dài, tích phân cộng dồn <b>không có điểm dừng</b> — metric <b>Tích phân</b> leo tới ~2700%.',
+        'Ở giây thứ 30, nhu cầu trở lại 40%. Đống tích phân khổng lồ giữ bơm ở 100% rất lâu: mức leo từ 35% vượt đích và chạm <b>100%</b> — tràn bình, dù cuộc khủng hoảng đã kết thúc từ lâu. Đây là <span class="term">integral windup</span>. Bộ điều khiển thật chống bằng <span class="term">anti-windup</span>: ngừng cộng tích phân khi ngõ ra đã bão hoà — cùng kịch bản đó chỉ vọt lố ~64% (bước trước).',
       ],
       callout: { kind: 'warn', text: 'Windup không hiện ra trên sơ đồ — chỉ hiện trên trend: ngõ ra kẹt 100% quá lâu rồi mức vọt đích. Luôn bật anti-windup khi ngõ ra có giới hạn (luôn có).' },
       world: stepWorld({ tuning: 'PI', level: 0.6, demand: 100, disturbBackAt: 30, disturbBackOpen: 40, aw: false }),
