@@ -25,9 +25,9 @@ export const modules = [
     L('mqtt-cloud', 'MQTT & cloud SCADA', true),
   ]),
   M('alarms', '05', 'Báo động', 'rose', [
-    L('alarm-lifecycle', 'Alarm lifecycle'),
-    L('alarm-priority', 'Priority & shelving'),
-    L('alarm-flood', 'Alarm flooding'),
+    L('alarm-lifecycle', 'Alarm lifecycle', true),
+    L('alarm-priority', 'Priority & shelving', true),
+    L('alarm-flood', 'Alarm flooding', true),
   ]),
   M('safety', '06', 'Điều khiển & An toàn', 'red', [
     L('interlocks', 'Interlocks & E-stop'),
