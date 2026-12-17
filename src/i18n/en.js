@@ -44,6 +44,8 @@ export default {
     relay: 'Safety relay', stuck: 'PLC output',
     ma: 'Loop signal', quality: 'Quality', bump: 'Bump',
     frozen: 'Displayed value', leader: 'Leader', server: 'Connected server', gap: 'Blind gap',
+    itwrite: 'IT write', blast: 'Blast radius', downtime: 'Downtime',
+    hmidisp: 'HMI display', mitm: 'HMI cross-check',
   },
   lessons: {
     'scan-cycle': { title: 'The scan cycle: Read — Think — Write' },

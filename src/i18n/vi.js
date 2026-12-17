@@ -44,6 +44,8 @@ export default {
     relay: 'Rơ-le an toàn', stuck: 'Ngõ ra PLC',
     ma: 'Vòng tín hiệu', quality: 'Chất lượng', bump: 'Giật',
     frozen: 'Giá trị hiển thị', leader: 'Leader', server: 'Server nối', gap: 'Khoảng mù',
+    itwrite: 'Ghi từ IT', blast: 'Phạm vi lan', downtime: 'Downtime',
+    hmidisp: 'Màn hình', mitm: 'Đối chiếu HMI',
   },
   lessons: {
     'scan-cycle': { title: 'Chu kỳ scan: Đọc — Nghĩ — Ghi' },
