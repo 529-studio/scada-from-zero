@@ -46,10 +46,12 @@ npm test && npm run build \
 
 ## CI & Deploy
 
+- Hosting: **Vercel** — production **https://scada-course.vercel.app**
 - `.github/workflows/ci.yml` — mọi push/PR vào `dev`/`main`: `npm ci` → `npm test` → `npm run build` → build-output guard → `npm audit --audit-level=high`.
-- `.github/workflows/build-guard.yml` — guard như trên cho nhánh còn lại; **deploy do Vercel tự chạy** khi push (git integration).
-- URL production: xem output của `vercel` CLI sau lần deploy đầu (mặc định `*-vercel.app`).
+- `.github/workflows/build-guard.yml` — guard như trên cho nhánh còn lại (test + build + guard + audit).
+- **Deploy thủ công**: sau khi merge/push `dev`, chạy `vercel --prod --yes` từ máy có Vercel CLI đã login (`vercel whoami`).
 - Security headers (CSP `script-src 'self'`, X-Frame-Options…) cấu hình trong `vercel.json`, được guard kiểm tra trong CI.
+- Preview deploy: `vercel` (không `--prod`) — URL preview bị Deployment Protection (SSO), chỉ xem được khi login Vercel.
 
 ## Roadmap
 
