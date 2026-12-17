@@ -34,6 +34,9 @@ export default {
     delivery0: 'Giao QoS 0', delivery1: 'Giao QoS 1', retries: 'Gửi lại',
     backlog: 'Hàng đợi edge', deliveryBuf: 'Giao (có đệm)', deliveryNaive: 'Giao (không đệm)',
     lost: 'Bị mất',
+    poll: 'Chu kỳ poll', samples: 'Lần lấy mẫu', missed: 'Sự kiện bỏ lỡ',
+    latency: 'Trễ lệnh', rate: 'Tần suất', points: 'Điểm lưu', memory: 'Bộ nhớ',
+    errmax: 'Sai số tối đa', trendmax: 'Trend max',
   },
   lessons: {
     'scan-cycle': { title: 'Chu kỳ scan: Đọc — Nghĩ — Ghi' },

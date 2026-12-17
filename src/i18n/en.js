@@ -34,6 +34,9 @@ export default {
     delivery0: 'Delivered QoS 0', delivery1: 'Delivered QoS 1', retries: 'Retransmits',
     backlog: 'Edge queue', deliveryBuf: 'Delivered (buffered)', deliveryNaive: 'Delivered (no buffer)',
     lost: 'Lost',
+    poll: 'Poll rate', samples: 'Samples', missed: 'Missed events',
+    latency: 'Command latency', rate: 'Sample rate', points: 'Points stored', memory: 'Memory',
+    errmax: 'Max recorded error', trendmax: 'Trend max',
   },
   lessons: {
     'scan-cycle': { title: 'The scan cycle: Read — Think — Write' },

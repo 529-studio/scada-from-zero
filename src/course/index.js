@@ -14,9 +14,9 @@ export const modules = [
     L('pid', 'PID: bình nước không tràn', true),
   ]),
   M('scada', '03', 'SCADA & HMI', 'violet', [
-    L('plc-scada-hmi', 'PLC vs SCADA vs HMI'),
-    L('tags-scanrate', 'Tags, data types & scan rate'),
-    L('historian', 'Historian & trends'),
+    L('plc-scada-hmi', 'PLC vs SCADA vs HMI', true),
+    L('tags-scanrate', 'Tags, data types & scan rate', true),
+    L('historian', 'Historian & trends', true),
   ]),
   M('comms', '04', 'Giao tiếp công nghiệp', 'orange', [
     L('polling-rbe', 'Polling vs report-by-exception', true),
