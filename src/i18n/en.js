@@ -43,6 +43,7 @@ export default {
     active: 'Active', acks: 'Acks',
     relay: 'Safety relay', stuck: 'PLC output',
     ma: 'Loop signal', quality: 'Quality', bump: 'Bump',
+    frozen: 'Displayed value', leader: 'Leader', server: 'Connected server', gap: 'Blind gap',
   },
   lessons: {
     'scan-cycle': { title: 'The scan cycle: Read — Think — Write' },

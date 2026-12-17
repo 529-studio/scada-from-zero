@@ -35,9 +35,9 @@ export const modules = [
     L('handover', 'Manual/Auto handover', true),
   ]),
   M('reliability', '07', 'Độ tin cậy', 'blue', [
-    L('stale-watchdog', 'Stale data & watchdog'),
-    L('redundant-plc', 'Redundant PLC'),
-    L('scada-failover', 'Failover SCADA server'),
+    L('stale-watchdog', 'Stale data & watchdog', true),
+    L('redundant-plc', 'Redundant PLC', true),
+    L('scada-failover', 'Failover SCADA server', true),
   ]),
   M('otsec', '08', 'Bảo mật OT', 'teal', [
     L('purdue', 'Purdue model'),
