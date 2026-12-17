@@ -59,8 +59,8 @@ npm test && npm run build \
   - [x] S3a: module 01 — bottling-line
   - [x] S3b: module 01 — sensors-actuators, manual-auto
   - [x] S3c: module 02 — tank-control, pid
-  - [ ] S3d: module 03 — plc-scada-hmi, tags-scanrate, historian
-  - [ ] S3e: module 04 — polling-rbe, modbus, opcua, mqtt-cloud
+  - [x] S3d: module 03 — plc-scada-hmi, tags-scanrate, historian
+  - [x] S3e: module 04 — polling-rbe, modbus, opcua, mqtt-cloud
   - [ ] S3f: modules 05–09 — alarms, safety, reliability, otsec, design
 - [ ] S4: sandbox mode
 - [x] CI + deploy pipeline (GitHub Actions → Pages)
