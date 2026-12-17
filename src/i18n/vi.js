@@ -37,6 +37,10 @@ export default {
     poll: 'Chu kỳ poll', samples: 'Lần lấy mẫu', missed: 'Sự kiện bỏ lỡ',
     latency: 'Trễ lệnh', rate: 'Tần suất', points: 'Điểm lưu', memory: 'Bộ nhớ',
     errmax: 'Sai số tối đa', trendmax: 'Trend max',
+    alarmstate: 'Trạng thái báo động', timesince: 'Thời gian từ lúc reo',
+    unacked: 'Chưa xác nhận', criticaldelay: 'Trễ ACK P1', top: 'Ưu tiên cao nhất',
+    shelved: 'Shelved', per10min: 'Alarm/10 phút', suppressed: 'Bị chặn', chatter: 'Chattering',
+    active: 'Đang hoạt động', acks: 'Số ACK',
   },
   lessons: {
     'scan-cycle': { title: 'Chu kỳ scan: Đọc — Nghĩ — Ghi' },

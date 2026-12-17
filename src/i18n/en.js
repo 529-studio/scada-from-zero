@@ -37,6 +37,10 @@ export default {
     poll: 'Poll rate', samples: 'Samples', missed: 'Missed events',
     latency: 'Command latency', rate: 'Sample rate', points: 'Points stored', memory: 'Memory',
     errmax: 'Max recorded error', trendmax: 'Trend max',
+    alarmstate: 'Alarm state', timesince: 'Time since trip',
+    unacked: 'Unacknowledged', criticaldelay: 'Critical ack delay', top: 'Top priority',
+    shelved: 'Shelved', per10min: 'Alarms/10 min', suppressed: 'Suppressed', chatter: 'Chattering',
+    active: 'Active', acks: 'Acks',
   },
   lessons: {
     'scan-cycle': { title: 'The scan cycle: Read — Think — Write' },
