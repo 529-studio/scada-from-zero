@@ -18,6 +18,8 @@ export default {
     level: 'Mức bình', pump: 'Bơm', scan: 'Chu kỳ scan', scans: 'Số scan',
     flow: 'Lưu lượng', alarms: 'Báo động', mode: 'Chế độ', errors: 'Tràn/cạn',
     line: 'Dây chuyền', bottles: 'Số chai', capping: 'Ghép nắp',
+    sensor: 'Tín hiệu cảm biến', prox: 'Cảm biến gần chai', output: 'Ngõ ra',
+    spill: 'Nước tràn', actuator: 'Actuator',
   },
   lessons: {
     'scan-cycle': { title: 'Chu kỳ scan: Đọc — Nghĩ — Ghi' },

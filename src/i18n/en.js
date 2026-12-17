@@ -18,6 +18,8 @@ export default {
     level: 'Tank level', pump: 'Pump', scan: 'Scan time', scans: 'Scans',
     flow: 'Flow', alarms: 'Alarms', mode: 'Mode', errors: 'Spills',
     line: 'Line', bottles: 'Bottles', capping: 'Capping',
+    sensor: 'Sensor signal', prox: 'Bottle prox', output: 'Output',
+    spill: 'Spilled', actuator: 'Actuator',
   },
   lessons: {
     'scan-cycle': { title: 'The scan cycle: Read — Think — Write' },
