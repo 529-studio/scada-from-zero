@@ -65,6 +65,8 @@ npm test && npm run build \
   - [x] S3e: module 04 — polling-rbe, modbus, opcua, mqtt-cloud
   - [x] S3f: module 05 — alarm-lifecycle, alarm-priority, alarm-flood
   - [x] S3g: module 06 — interlocks, failsafe, handover
-  - [ ] S3h: modules 07–09 — reliability, otsec, design
+  - [x] S3h: module 07 — stale-watchdog, redundant-plc, scada-failover
+  - [x] S3i: module 08 — purdue, it-ot, stuxnet
+  - [ ] S3j: module 09 — design-water, design-bottling, design-interview
 - [ ] S4: sandbox mode
 - [x] CI + deploy pipeline (GitHub Actions → Pages)
