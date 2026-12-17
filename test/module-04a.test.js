@@ -44,8 +44,10 @@ test('module-04a: every step.world() builds a FRESH world (no module-level world
       assert.equal(a.byName('T101').level, b.byName('T101').level, `${L.id} step ${i}: same initial level`)
       const ca = [...a.entities.values()].find(e => e.name === 'RTU')
       const cb = [...b.entities.values()].find(e => e.name === 'RTU')
-      assert.equal(ca.requests ?? 0, cb.requests ?? 0, `${L.id} step ${i}: counters start at 0`)
-      assert.equal(a.byName('T101').level, s.world().byName('T101').level)
+      for (let k = 0; k < 20; k++) a.step(0.1)   // chạy thế giới a — b phải còn nguyên
+      assert.equal(cb.requests ?? 0, 0, `${L.id} step ${i}: world b untouched by stepping a`)
+      assert.equal(b.byName('T101').level, s.world().byName('T101').level, `${L.id} step ${i}: b still at t=0`)
+      assert.ok(ca !== cb)
     }
   }
 })
@@ -126,14 +128,22 @@ test('slow poll lags the process: observed lag ≈ half cycle, never beyond one 
   assert.ok(fast.avg < slow.avg * 0.7, `faster cycle halves the lag (${fast.avg?.toFixed(0)} < ${slow.avg?.toFixed(0)})`)
 })
 
-test('RBE: steady signal sends far fewer messages than polling; heartbeat bounds staleness', () => {
+test('i18n: module-04a keys do not shadow existing labels (setpoint vs mbSetpoint)', () => {
+  assert.equal(vi.metrics.setpoint, 'Đích')
+  assert.equal(en.metrics.setpoint, 'Setpoint')
+  assert.ok(vi.metrics.mbSetpoint && en.metrics.mbSetpoint, 'mbSetpoint defined in both languages')
+  assert.notEqual(vi.metrics.mbSetpoint, vi.metrics.setpoint)
+})
+
+test('RBE: steady signal sends far fewer messages than polling; heartbeat bounds a flat signal', () => {
   const w = mkPoll({ mode: 'compare' })
   const m = w.byName('SCADA'), r = w.byName('RTU')
   for (let i = 0; i < 600; i++) w.step(0.1)   // 60 s
   const pollRate = m.msgs / 60, rbeRate = r.msgs / 60
   assert.ok(rbeRate < pollRate / 20, `RBE ${rbeRate.toFixed(2)}/s << polling ${pollRate.toFixed(1)}/s (>20× fewer)`)
-  assert.ok(r.beats >= 5, `heartbeat fired (${r.beats} beats in 60 s)`)
-  // staleness bounded by heartbeat + report cadence
+  assert.ok(rbeRate > 0.15 && rbeRate < 0.25, `RBE steady ~0.2 msg/s (${rbeRate.toFixed(2)}/s)`)
+  assert.ok(r.reports >= 10, `deadband reports drive the traffic (${r.reports} reports in 60 s)`)
+  // staleness bounded by report cadence while the level moves
   let maxGap = 0, prev = 0, prevAt = 0
   const w2 = mkPoll({ mode: 'rbe' })
   for (let i = 0; i < 600; i++) {
@@ -141,6 +151,16 @@ test('RBE: steady signal sends far fewer messages than polling; heartbeat bounds
     if (w2.byName('RTU').msgs > prev) { maxGap = Math.max(maxGap, w2.t - prevAt); prev = w2.byName('RTU').msgs; prevAt = w2.t }
   }
   assert.ok(maxGap <= 5.5, `max gap between RBE messages ${(maxGap * 1000).toFixed(0)} ms ≤ 5.5 s`)
+  // flat signal (van đóng): heartbeat 10 s là thứ giữ kết nối sống
+  const w3 = mkPoll({ mode: 'rbe', valveOpen: 0 })
+  const r3 = w3.byName('RTU')
+  let maxBeatGap = 0, lastAt = 0.1, prevM = 0
+  for (let i = 0; i < 350; i++) {   // 35 s
+    w3.step(0.1)
+    if (r3.msgs > prevM) { maxBeatGap = Math.max(maxBeatGap, w3.t - lastAt); prevM = r3.msgs; lastAt = w3.t }
+  }
+  assert.ok(r3.beats >= 3, `flat signal: heartbeat fired (${r3.beats} beats in 35 s)`)
+  assert.ok(maxBeatGap >= 9.5 && maxBeatGap <= 10.2, `heartbeat gap ≈ 10 s (${maxBeatGap.toFixed(1)} s)`)
 })
 
 test('RBE storm: flapping signal (noise > deadband every scan) floods the master', () => {
@@ -160,11 +180,51 @@ test('RBE storm: flapping signal (noise > deadband every scan) floods the master
 
 // ─── 3. modbus behavior ──────────────────────────────────────────────────────
 
+test('polling: request and response links both pulse; response link uses slave flash', () => {
+  const w = mkPoll({ mode: 'poll', tags: 8 })
+  for (let i = 0; i < 2; i++) w.step(0.1)   // t = 0.2 s: một vòng poll vừa xong
+  const rtu = w.byName('RTU')
+  assert.ok(rtu.flash > 0, 'stub slave flashes on reply (RTU→SCADA link active)')
+  for (let i = 0; i < 5; i++) w.step(0.1)   // t = 0.7 s: giữa hai vòng poll
+  assert.equal(rtu.flash, 0, 'response flash decays between polls')
+})
+
+test('modbus: valid() rejects holes in the register map', async () => {
+  const { modbusSlave } = await import('../src/course/lessons/modbus.js')
+  const s = modbusSlave({ regs: { HR: { 0: { tag: 'A' }, 2: { tag: 'B' } } } })
+  assert.deepEqual(s.transact({ fn: 6, addr: 1, value: 1 }), { ok: false, ex: 0x02 })
+  assert.deepEqual(s.transact({ fn: 4, addr: 0 }), { ok: false, ex: 0x02 }, 'no IR declared → illegal address')
+  assert.ok(s.transact({ fn: 3, addr: 2 }).ok, 'declared register still readable')
+  assert.deepEqual(packFloat(42.7), [0xCDCC, 0x2A42], 'explicit word order of packed float')
+})
+
+test('modbus rendered metrics match prose over time', () => {
+  const w = modbus.steps[2].world()          // pump ON t=2, setpoint t=5, OFF t=8
+  for (let i = 0; i < 100; i++) w.step(0.1)  // 10 s
+  const vals = Object.fromEntries(modbus.steps[2].metrics(w).map(m => [m.k, m.v]))
+  assert.equal(vals.level, '56%')
+  assert.equal(vals.mbSetpoint, '50.01%')
+  assert.equal(vals.pumpcmd, 'OFF')
+  assert.equal(vals.reqms, '15.6 ms')
+  const w2 = modbus.steps[3].world()         // off-by-one + half float at t=6, đủ cặp t=10
+  for (let i = 0; i < 70; i++) w2.step(0.1)
+  let v2 = Object.fromEntries(modbus.steps[3].metrics(w2).map(m => [m.k, m.v]))
+  assert.equal(v2.mbSetpoint, '0.02%'); assert.equal(v2.float, '0.00'); assert.equal(v2.pumpcmd, 'OFF')
+  for (let i = 0; i < 50; i++) w2.step(0.1)
+  v2 = Object.fromEntries(modbus.steps[3].metrics(w2).map(m => [m.k, m.v]))
+  assert.equal(v2.float, '42.70')
+  const w3 = modbus.steps[4].world()
+  for (let i = 0; i < 100; i++) w3.step(0.1)
+  const v3 = Object.fromEntries(modbus.steps[4].metrics(w3).map(m => [m.k, m.v]))
+  assert.equal(v3.exceptions, '4'); assert.equal(v3.lastex, '0x02')
+})
+
 test('modbus scaling: raw 0..4095 → 0..100%, IR0 tracks tank level', () => {
   const w = mkMod({ pollTags: [{ fn: 4, addr: 0 }] })
   const r = w.byName('RTU'), t = w.byName('T101')
   assert.equal(r.IR[0], 2048, '50% level → raw 2048')
-  assert.equal(scale(2048), 2048 / 4095 * 100)
+  assert.equal(scale(2048).toFixed(2), '50.01')
+  assert.equal(scale(1024).toFixed(2), '25.01')
   assert.equal(scale(0), 0)
   assert.equal(scale(4095), 100)
   t.vol = t.cap * 0.25; t.level = 0.25

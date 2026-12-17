@@ -23,15 +23,12 @@ export const modbusSlave = ({ name = 'RTU', unitId = 1, regs = {} } = {}) => ({
     Object.entries(rows).map(([addr, spec]) => ({ area, addr: Number(addr), size: spec.size ?? 1, tags: spec.tags ?? [spec.tag] }))),
   requests: 0, responses: 0, exceptions: 0, lastEx: null,
   lastFn: null, lastAddr: null, lastVal: null, flash: 0, _acc: 0,
-  // (fn, addr) có nằm trong vùng đã khai báo không?
+  // (fn, addr) có rơi đúng vào một hàng đã khai báo không? (không nhận lỗ hổng giữa bảng)
   valid(fn, addr) {
     const f = FUNCTION[fn]
     if (!f) return false
     const rows = this.map.filter(r => r.area === f.area)
-    if (!rows.length) return false
-    const first = Math.min(...rows.map(r => r.addr))
-    const last = Math.max(...rows.map(r => r.addr + r.size - 1))
-    return addr >= first && addr <= last
+    return rows.some(r => addr >= r.addr && addr <= r.addr + r.size - 1)
   },
   // một giao dịch → {ok, value?, ex?}; fn=6 ghi HR; sai → exception 0x01/0x02
   transact({ fn, addr, value }) {
@@ -107,7 +104,9 @@ export const modbusMaster = ({ slaveName = 'RTU', name = 'SCADA', baud = 9600 } 
 // ── scaling: raw 0..4095 → 0..100 % (thang phổ biến của card AI 12-bit) ──────
 export const scale = (raw, rawMax = 4095, engMax = 100) => (raw / rawMax) * engMax
 
-// ── 32-bit float gói vào 2 thanh ghi (big-endian: [hi, lo]) ──────────────────
+// ── 32-bit float gói vào 2 thanh ghi: trả [word đầu, word sau] theo thứ tự
+// little-endian của bộ nhớ float (word thấp trước) — đủ cho bài học; Modbus
+// thật phải quy ước thứ tự byte/word giống nhau giữa master và slave ────────
 export const packFloat = v => {
   const b = new Uint8Array(new Float32Array([v]).buffer)
   return [(b[0] << 8) | b[1], (b[2] << 8) | b[3]]
@@ -128,7 +127,7 @@ const pumpLine = ({ tankName = 'T101', pumpName = 'P101' } = {}) => ({
 })
 
 const SETPOINT_F32 = 42.7          // đích mức demo, nằm ở HR 2–3
-const [SP_HI, SP_LO] = packFloat(SETPOINT_F32)
+const [SP_W0, SP_W1] = packFloat(SETPOINT_F32)
 
 const makeWorld = (cfg = {}) => {
   resetIds()
@@ -172,7 +171,7 @@ const METRIC = {
   hex: w => { const r = w.byName('RTU'); return { k: 'hex', v: hex4(r.IR[0]) } },
   eng: w => { const r = w.byName('RTU'); return { k: 'eng', v: `${scale(r.IR[0]).toFixed(1)}%` } },
   pumpcmd: w => { const r = w.byName('RTU'), p = w.byName('P101'); return { k: 'pumpcmd', v: r.HR[0] ? 'ON' : 'OFF', cls: p.running ? 'good' : '' } },
-  setpoint: w => { const r = w.byName('RTU'); return { k: 'setpoint', v: `${scale(r.HR[1]).toFixed(2)}%` } },
+  setpoint: w => { const r = w.byName('RTU'); return { k: 'mbSetpoint', v: `${scale(r.HR[1]).toFixed(2)}%` } },
   float: w => { const r = w.byName('RTU'); return { k: 'float', v: unpackFloat(r.HR[2], r.HR[3]).toFixed(2) } },
   exceptions: w => { const r = w.byName('RTU'); return { k: 'exceptions', v: `${r.exceptions}`, cls: r.exceptions > 0 ? 'bad' : '' } },
   lastex: w => { const r = w.byName('RTU'); return { k: 'lastex', v: r.lastEx == null ? '—' : '0x' + r.lastEx.toString(16).toUpperCase().padStart(2, '0') } },
@@ -219,7 +218,7 @@ export default {
       chapter: 'technique', short: 'Ghi lệnh',
       title: 'Ghi thanh ghi = ra lệnh thật: FC6 addr 0 = 1 là bật bơm',
       body: [
-        'Giây thứ 2, kịch bản ghi <code>FC6 (write single register) addr 0 = 1</code> — RTU copy giá trị đó ra ngõ vật lý: bơm <b>P101 chạy thật</b>, nước dâng thật trong bình. Giây thứ 5 ghi addr 1 = 2048 (đích mức 50%). Giây thứ 8 ghi addr 0 = 0 — bơm dừng.',
+        'Giây thứ 2, kịch bản ghi <code>FC6 (write single register) addr 0 = 1</code> — RTU copy giá trị đó ra ngõ vật lý: bơm <b>P101 chạy thật</b>, nước dâng thật trong bình. Giây thứ 5 ghi addr 1 = 2048 (đích mức 50,01%). Giây thứ 8 ghi addr 0 = 0 — bơm dừng.',
         'Mỗi giao dịch tốn 15.6 ms đường truyền ở 9600 baud; ghi xong muốn chắc thì đọc lại — hai giao dịch cho một lệnh. Thanh ghi không phải màn hình: <b>ghi là ra lệnh cho máy móc</b>. Xem metric <b>Mức bình</b>: bơm 1.0 l/s trên bình 100 lít — mức dâng đều đúng <b>1%/s</b> từ khi lệnh = 1 (giây 2) tới khi về 0 (giây 8): 50% → 56%.',
       ],
       callout: { kind: 'tip', text: '<b>Write rồi read-back</b>: thanh ghi không trả lời "đã xong". Với lệnh quan trọng, đọc lại địa chỉ vừa ghi để xác nhận giá trị đã nằm trong RTU.' },
@@ -246,8 +245,8 @@ export default {
         pollTags: [{ fn: 4, addr: 0 }],
         script: [
           { at: 2, tx: { fn: 6, addr: 1, value: 1 } },                      // off-by-one: "40001"→addr 1
-          { at: 6, tx: { fn: 6, addr: 2, value: SP_HI } },                  // float: chỉ nửa cao
-          { at: 10, tx: { fn: 6, addr: 3, value: SP_LO } },                 // …giờ mới đủ cặp
+          { at: 6, tx: { fn: 6, addr: 2, value: SP_W0 } },                  // float: chỉ word đầu
+          { at: 10, tx: { fn: 6, addr: 3, value: SP_W1 } },                 // …giờ mới đủ cặp
         ],
       }),
       scene: sceneOf,

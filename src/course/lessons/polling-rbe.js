@@ -48,6 +48,8 @@ const pollMaster = ({ slaveName = 'RTU', tags = 8, perRequestMs = 25, name = 'SC
       this.lastValue = w.byName(this.slaveName).value()
       this.lastAt = w.t
       this.flash = 1
+      const sl = w.byName(this.slaveName)
+      if (sl) sl.flash = 1                     // điệp đáp trên dây (slave nháy)
       if (this._pending && this.lastValue * 100 < this._pending.b) {
         const l = (w.t - this._pending.at) * 1000
         this.lagSum += l; this.lagSamples++
@@ -76,6 +78,7 @@ const rbeSlave = ({ sensorName = 'LT101', deadband = 0.02, heartbeat = 10, scanM
       if (this.lastSent == null || Math.abs(v - this.lastSent) > this.deadband) {
         this.lastSent = v; this.lastAt = w.t
         this.msgs++; this.reports++; this.flash = 1
+        this._beat = 0                         // vừa báo thì chưa cần heartbeat
       }
     }
     while (this._beat >= this.heartbeat * 1000) {
@@ -88,7 +91,8 @@ const rbeSlave = ({ sensorName = 'LT101', deadband = 0.02, heartbeat = 10, scanM
 
 // slave stub: bản copy slave giữ cho master hỏi — value() trả về đọc hiện tại
 const stub = (name, kind) => ({
-  kind, id: uid(), name, step() {},
+  kind, id: uid(), name, flash: 0,
+  step(dt) { this.flash = Math.max(0, this.flash - dt * 6) },
   value() { return this.world.byName('LT101').value },
 })
 
@@ -202,7 +206,7 @@ export default {
       title: 'Report-by-exception: chỉ gửi khi có gì đổi',
       body: [
         'Lật ngược trò chơi: slave tự canh giá trị của mình (quét 100 ms) và <b>chỉ gửi khi lệch quá deadband 2%</b> so với lần gửi trước; ngoài ra 1 tin <span class="term">heartbeat</span> mỗi 10 s để master biết nó còn sống.',
-        'Mức rơi 0.39%/s — phải hơn 5 giây mới dời đủ 2%: RBE thỉnh thoảng mới lên tiếng, khoảng <b>0.2 tin/s</b> (báo đổi + heartbeat) thay vì 10. Đổi lại, metric <b>Số liệu cũ</b> phình tới ~5 s giữa hai tin — SCADA chấp nhận giữ dữ liệu cũ, heartbeat 10 s là chặn trên cho tuổi dữ liệu.',
+        'Mức rơi 0.39%/s — phải hơn 5 giây mới dời đủ 2%: RBE chỉ lên tiếng khi mức đổi, khoảng <b>0.2 tin/s</b> (báo đổi mỗi ~5,1 s; heartbeat 10 s chỉ xen vào khi tín hiệu đứng yên) thay vì 10. Đổi lại, metric <b>Số liệu cũ</b> phình tới ~5 s giữa hai tin — SCADA chấp nhận giữ dữ liệu cũ, heartbeat 10 s là chặn trên cho tuổi dữ liệu.',
       ],
       callout: { kind: 'insight', text: '<b>RBE = trả bằng độ tươi, mua bằng băng thông</b>. Với tín hiệu ổn 99% thời gian, đây là món hời; heartbeat quyết định độ cũ tối đa mà bạn chấp nhận.' },
       world: stepWorld({ mode: 'rbe' }),

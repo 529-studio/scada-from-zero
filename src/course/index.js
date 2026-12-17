@@ -21,8 +21,8 @@ export const modules = [
   M('comms', '04', 'Giao tiếp công nghiệp', 'orange', [
     L('polling-rbe', 'Polling vs report-by-exception', true),
     L('modbus', 'Modbus: bảng thanh ghi', true),
-    L('opcua', 'OPC UA'),
-    L('mqtt-cloud', 'MQTT & cloud SCADA'),
+    L('opcua', 'OPC UA', true),
+    L('mqtt-cloud', 'MQTT & cloud SCADA', true),
   ]),
   M('alarms', '05', 'Báo động', 'rose', [
     L('alarm-lifecycle', 'Alarm lifecycle'),
