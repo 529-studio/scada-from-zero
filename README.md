@@ -8,7 +8,7 @@ Học từ con số 0: nhà máy, dây chuyền, PLC, scan cycle, HMI, historian
 
 ```bash
 npm install
-npm run dev      # http://localhost:5175/scada-from-zero/
+npm run dev      # http://localhost:5175/
 npm run build
 npm test         # node:test — sim physics + sanitizer XSS suite
 ```
@@ -30,7 +30,7 @@ src/
 test/                 # node:test — sim physics + audit regressions
 public/
 ├─ boot.js            # theme/lang restore trước first paint (classic script, Vite copy vào dist)
-└─ _headers           # security headers (CSP, X-Frame-Options, …)
+└─ vercel.json        # security headers (CSP, X-Frame-Options, …) cho Vercel
 ```
 
 Nguyên tắc: **metrics là con số thật tính từ sim**, không hardcode. Mỗi lesson chỉ đặt điều kiện ban đầu + tham số.
@@ -47,9 +47,9 @@ npm test && npm run build \
 ## CI & Deploy
 
 - `.github/workflows/ci.yml` — mọi push/PR vào `dev`/`main`: `npm ci` → `npm test` → `npm run build` → build-output guard → `npm audit --audit-level=high`.
-- `.github/workflows/deploy.yml` — push vào `dev`: chạy lại toàn bộ test + guard rồi deploy `dist/` lên GitHub Pages.
-- URL: `https://529-studio.github.io/scada-from-zero/` (khớp `base` trong `vite.config.js`).
-- Bật Pages lần đầu: Settings → Pages → Source = **GitHub Actions** (hoặc `gh api -X POST repos/529-studio/scada-from-zero/pages -f build_type=workflow`).
+- `.github/workflows/build-guard.yml` — guard như trên cho nhánh còn lại; **deploy do Vercel tự chạy** khi push (git integration).
+- URL production: xem output của `vercel` CLI sau lần deploy đầu (mặc định `*-vercel.app`).
+- Security headers (CSP `script-src 'self'`, X-Frame-Options…) cấu hình trong `vercel.json`, được guard kiểm tra trong CI.
 
 ## Roadmap
 

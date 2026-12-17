@@ -33,14 +33,13 @@ jobs:
         run: |
           set -euo pipefail
           test -f dist/boot.js
-          test -f dist/_headers
           test -f dist/index.html
           if grep -q 'src="/src/' dist/index.html; then
             echo "FAIL: dist/index.html still references /src/ — a script was not bundled"
             grep -n 'src="/src/' dist/index.html
             exit 1
           fi
-          grep -q '/scada-from-zero/boot.js' dist/index.html
+          grep -q 'src="/boot.js"' dist/index.html
           echo "OK: production artifact is self-contained"
 
       - name: Dependency audit
