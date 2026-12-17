@@ -19,7 +19,8 @@ export default {
     flow: 'Flow', alarms: 'Alarms', mode: 'Mode', errors: 'Spills',
     line: 'Line', bottles: 'Bottles', capping: 'Capping',
     setpoint: 'Setpoint', target: 'Target', output: 'Output', error: 'Error', demand: 'Demand',
-    peak: 'Peak', integral: 'Integral', settled: 'Settled',
+    peak: 'Peak', integral: 'Integral',
+    sensor: 'Sensor signal', prox: 'Bottle prox', spill: 'Spilled',
   },
   lessons: {
     'scan-cycle': { title: 'The scan cycle: Read — Think — Write' },

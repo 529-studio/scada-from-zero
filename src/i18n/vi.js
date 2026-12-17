@@ -19,7 +19,8 @@ export default {
     flow: 'Lưu lượng', alarms: 'Báo động', mode: 'Chế độ', errors: 'Tràn/cạn',
     line: 'Dây chuyền', bottles: 'Số chai', capping: 'Ghép nắp',
     setpoint: 'Đích', target: 'Mục tiêu', output: 'Ngõ ra', error: 'Lỗi', demand: 'Nhu cầu',
-    peak: 'Đỉnh', integral: 'Tích phân', settled: 'Vào dải',
+    peak: 'Đỉnh', integral: 'Tích phân',
+    sensor: 'Tín hiệu cảm biến', prox: 'Cảm biến gần chai', spill: 'Nước tràn',
   },
   lessons: {
     'scan-cycle': { title: 'Chu kỳ scan: Đọc — Nghĩ — Ghi' },
