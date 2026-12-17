@@ -21,6 +21,9 @@ export default {
     setpoint: 'Setpoint', target: 'Target', output: 'Output', error: 'Error', demand: 'Demand',
     peak: 'Peak', integral: 'Integral',
     sensor: 'Sensor signal', prox: 'Bottle prox', spill: 'Spilled',
+    poll: 'Poll rate', samples: 'Samples', missed: 'Missed events',
+    latency: 'Command latency', rate: 'Sample rate', points: 'Points stored', memory: 'Memory',
+    errmax: 'Max recorded error', trendmax: 'Trend max',
   },
   lessons: {
     'scan-cycle': { title: 'The scan cycle: Read — Think — Write' },

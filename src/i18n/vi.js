@@ -21,6 +21,9 @@ export default {
     setpoint: 'Đích', target: 'Mục tiêu', output: 'Ngõ ra', error: 'Lỗi', demand: 'Nhu cầu',
     peak: 'Đỉnh', integral: 'Tích phân',
     sensor: 'Tín hiệu cảm biến', prox: 'Cảm biến gần chai', spill: 'Nước tràn',
+    poll: 'Chu kỳ poll', samples: 'Lần lấy mẫu', missed: 'Sự kiện bỏ lỡ',
+    latency: 'Trễ lệnh', rate: 'Tần suất', points: 'Điểm lưu', memory: 'Bộ nhớ',
+    errmax: 'Sai số tối đa', trendmax: 'Trend max',
   },
   lessons: {
     'scan-cycle': { title: 'Chu kỳ scan: Đọc — Nghĩ — Ghi' },
