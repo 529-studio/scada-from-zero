@@ -10,8 +10,8 @@ export const modules = [
   ]),
   M('plc', '02', 'PLC & Vòng điều khiển', 'green', [
     L('scan-cycle', 'Chu kỳ scan: Đọc — Nghĩ — Ghi', true),
-    L('tank-control', 'Điều khiển bình chứa: open vs closed loop'),
-    L('pid', 'PID: bình nước không tràn'),
+    L('tank-control', 'Điều khiển bình chứa: open vs closed loop', true),
+    L('pid', 'PID: bình nước không tràn', true),
   ]),
   M('scada', '03', 'SCADA & HMI', 'violet', [
     L('plc-scada-hmi', 'PLC vs SCADA vs HMI'),
