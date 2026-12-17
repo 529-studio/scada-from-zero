@@ -178,7 +178,7 @@ export default {
       title: 'Master poll từng slave: chu kỳ 200 ms — độ trễ thấy được',
       body: [
         'Trên một đường truyền serial, SCADA (master) không đọc được bộ nhớ RTU — nó phải <b>hỏi từng tag lần lượt</b>: hỏi tag 1, đợi đáp, hỏi tag 2… Chu kỳ poll = số tag × thời gian một request. Ở đây 8 tag × 25 ms = <b>200 ms</b> — SCADA chỉ chạm vào mức bình 5 lần mỗi giây.',
-        'Van xả lấy 0.39 L/s: mức rơi đều ~0.39%/s từ 47%. Mỗi khi mức thật rút xuống dưới một biên nguyên-%, master phải đợi tới vòng poll kế tiếp mới biết — metric <b>Trễ thấy</b> là trung bình những khoảng đó: khoảng <b>nửa chu kỳ</b>, và không bao giờ vượt quá đúng một chu kỳ 200 ms. Nhìn thêm <b>Số liệu cũ</b>: tuổi bản copy SCADA đang giữ phập phù trong 0–100 ms ở nhịp mô phỏng 0,1 s (trần là trọn một chu kỳ 200 ms).',
+        'Van xả lấy 0.39 L/s: mức rơi đều ~0.39%/s từ 47%. Mỗi khi mức thật rút xuống dưới một biên nguyên-%, master phải đợi tới vòng poll kế tiếp mới biết — metric <b>Trễ thấy</b> là trung bình những khoảng đó: khoảng <b>nửa chu kỳ</b>, và chậm nhất cũng chỉ xấp xỉ một chu kỳ 200 ms (cộng tối đa một nhịp mô phỏng). Nhìn thêm <b>Số liệu cũ</b>: tuổi bản copy SCADA đang giữ phập phù trong 0–100 ms ở nhịp mô phỏng 0,1 s (trần là trọn một chu kỳ 200 ms).',
       ],
       callout: { kind: 'insight', text: '<b>Poll cycle = tags × request time</b>. Thêm tag là chậm vòng poll — độ tươi dữ liệu đi theo số lượng tag, không theo ý muốn của bạn.' },
       world: stepWorld({ mode: 'poll', tags: 8, perRequest: 25 }),
