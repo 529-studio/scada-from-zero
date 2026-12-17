@@ -120,7 +120,7 @@ export default {
   level: 'beginner',
   makeWorld,
   goals: [
-    { text: 'Naïve MAN→AUTO: output nhảy (bump) → overshoot', step: 2 },
+    { text: 'Naïve MAN→AUTO: output giật cú (bump ~49%) — quá trình chịu sốc', step: 2 },
     { text: 'Bumpless: setpoint khởi tạo bằng mức hiện tại + integral = output tay', step: 3 },
     { text: 'Cạm bẫy: chuyển lúc lỗi lớn mà không track → bump trở lại', step: 4 },
   ],
@@ -139,7 +139,7 @@ export default {
     },
     {
       chapter: 'problem', short: 'Chuyển naïve',
-      title: 'MAN→AUTO naïve lúc giây 10: output nhảy 60→100%, mức vọt qua setpoint',
+      title: 'MAN→AUTO naïve lúc giây 10: output rơi 60→11% — cú giật 49%',
       body: [
         'Giây 10 (mức ~51%), chuyển AUTO với setpoint 60%: vòng PID khởi động <b>từ con số không</b> — integral 0, output đầu tiên = kp × lỗi ≈ 1.2 × 9 ≈ <b>11%</b>: output rơi từ 60% xuống ~11% tức thì (metric <b>Giật</b> = <b>~49%</b>), bơm giảm tốc đột ngột, mức chững lại — rồi integral tích dần, output leo lại từ từ, mức chỉ chạm 60% lúc <b>~33 s</b> (đỉnh <b>~65%</b>).',
         'Cú giật 49% tại output là một nhiễu loạn thật cho máy bơm và quá trình: vật liệu dồn ứ rồi bị hút lại. Một cú chuyển chế độ không cẩn thận = máy móc chịu một cú sốc — dù đường mức nhìn qua tưởng êm.',
