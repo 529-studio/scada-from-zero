@@ -212,7 +212,7 @@ export default {
       title: 'Bấm STOP từ phòng điều khiển — lệnh đi đường vòng 1 giây',
       body: [
         'SCADA không chỉ xem — còn gửi <b>lệnh từ xa</b>. Ở giây thứ 10, vận hành viên bấm STOP bơm trên màn hình SCADA. Lệnh không tới bơm ngay: nó đợi đến lần poll kế tiếp để xuống PLC, rồi PLC mới ghi ra ngõ ra. Khoảng cách <b>click → có hiệu lực</b> hiển thị ở metric <b>Trễ lệnh</b> — khoảng 1 giây, đúng bằng chu kỳ poll.',
-        'Với biến chậm (mức bình leo ~3.7%/giây) trễ 1 s chẳng là gì: giữa lúc bấm và lúc lệnh có hiệu lực, mức chỉ dâng thêm ~7%. Đó là lý do lệnh vận hành thường qua SCADA được. Nhưng hãy nhớ con số này — bước sau sẽ lạm dụng nó.',
+        'Với biến chậm (mức bình leo ~3.7%/giây) trễ 1–2 s chẳng là gì: giữa lúc bấm (giây 10) và lúc lệnh có hiệu lực (giây 12 — đợi poll kế tiếp rồi PLC ghi ngõ ra), mức dâng thêm ~7.5%. Đó là lý do lệnh vận hành thường qua SCADA được. Nhưng hãy nhớ con số này — bước sau sẽ lạm dụng nó.',
       ],
       callout: { kind: 'tip', text: 'Lệnh qua SCADA có trễ tối thiểu = 1 chu kỳ poll (+ mạng). Chuẩn vận hành: lệnh từ xa cho biến chậm; việc khẩn phải có nút tại chỗ/interlock ở PLC.' },
       world: stepWorld({ mode: 'man', pumpRunning: true, level: 0.5, hmi: true, scada: true, pollMs: 1000, cmdAt: 10 }),

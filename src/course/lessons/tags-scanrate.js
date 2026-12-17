@@ -131,7 +131,7 @@ export default {
       chapter: 'problem', short: 'Poll 2 s',
       title: 'Poll 2000 ms: bỏ lỡ gần hết các chai',
       body: [
-        'Máy khách poll <code>BPS</code> mỗi <b>2000 ms</b> — không hiếm ở hệ thống "tiết kiệm". Chai đi qua cảm biến trong 0.4 s: xác suất một lần poll rơi trúng cửa sổ chai chỉ ~0.4/2.0 = <b>20%</b>. Chạy thử: 1 phút có ~25 chai qua cảm biến, poller chỉ bắt được <b>5</b> — bốn trên năm chai <b>lướt qua mà hệ thống không hề biết</b>.',
+        'Máy khách poll <code>BPS</code> mỗi <b>2000 ms</b> — không hiếm ở hệ thống "tiết kiệm". Chai đi qua cảm biến trong 0.4 s: xác suất một lần poll rơi trúng cửa sổ chai chỉ ~0.4/2.0 = <b>20%</b>. Chạy thử 90 giây: <b>37</b> chai qua cảm biến, poller chỉ bắt được <b>8</b> — <b>29 chai</b> lướt qua mà hệ thống không hề biết.',
         'So hai metric: <b>Chai</b> (thật = đã rời dây + đang trên dây, từ conveyor) với <b>bỏ lỡ</b> (hiệu của thật − poller đếm được). Sự kiện nhanh + poll chậm = dữ liệu SCADA đẹp mà sự thật đã đi rồi.',
       ],
       callout: { kind: 'warn', text: 'Poll chậm không làm dữ liệu "trễ" — nó <b>xoá</b> sự kiện ngắn khỏi thế giới quan sát được. Trend vẫn vẽ, số vẫn cập nhật, nhưng thiếu thật.' },
@@ -140,9 +140,8 @@ export default {
     },
     {
       chapter: 'solution', short: 'Poll 500 ms',
-      title: 'Poll 500 ms: bắt được phần lớn — nhưng chưa phải tất cả',
-      body: [
-        'Giảm poll xuống <b>500 ms</b>: cửa sổ chai 0.4 s có cơ hội rơi vào lần hỏi kế tiếp. Metric <b>bỏ lỡ</b> co lại — 1 phút, 25 chai qua cảm biến, poller bắt được <b>19</b> (76%): <i>phần lớn</i>, nhưng vẫn lọt một số chai đến–đi gọn giữa hai lần poll.',
+      title: 'Poll 500 ms: bắt được phần lớn — nhưng chưa phải tất cả',      body: [
+        'Giảm poll xuống <b>500 ms</b>: cửa sổ chai 0.4 s có cơ hội rơi vào lần hỏi kế tiếp. Metric <b>bỏ lỡ</b> co lại — 90 giây, 37 chai qua cảm biến, poller bắt được <b>29</b> (78%): <i>phần lớn</i>, nhưng vẫn lọt 8 chai đến–đi gọn giữa hai lần poll.',
         'Đây là vùng ranh giới: <b>được</b> chứ không <b>chắc</b>. Hệ thống thật chạy vậy là "được việc" đến một ngày băng tải nhanh hơn một chút — và dữ liệu bắt đầu im lặng.',
       ],
       callout: { kind: 'insight', text: 'Poll chỉ ngắn hơn sự kiện một chút = bắt được <i>phần lớn</i>, không phải <i>tất cả</i>. Muốn chắc chắn, cần dư biên — xem bước sau.' },

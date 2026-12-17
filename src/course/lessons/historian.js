@@ -166,7 +166,7 @@ export default {
       title: 'Deadband compression: lưu ít hơn 10× mà sai số không vượt ngưỡng',
       body: [
         'Cùng cấu hình, nhưng thêm quy tắc: <b>chỉ lưu điểm mới khi giá trị lệch quá 2% full-scale</b> so với điểm đã lưu gần nhất (<span class="term">deadband/compression</span> — thuật toán Swinging Door của historian thật cũng nằm ở đây). Mực trong hysteresis dốc thoải mái: đường dâng 40→60% ở 2.8 l/s trên bình 100 l là <b>~2.8%/giây</b> — cứ ~0.7 giây là mức rời 2% khỏi mẫu cuối, một điểm mới lại được chốt.',
-        'So metric với bước trước: <b>Điểm lưu</b> ít đi rõ rệt (600 → ~39 điểm sau 1 phút), <b>Bộ nhớ</b> theo đó, trong khi <b>Sai số tối đa</b> — độ lệch lớn nhất giữa trend và tín hiệu thật tại cùng thời điểm — giữ dưới <b>2%</b>, đúng ngưỡng deadband. Đó là lời hứa của compression: <i>ít dữ liệu, sai số bị kẹp</i>.',
+        'So metric với bước trước: <b>Điểm lưu</b> ít đi rõ rệt (900 → 59 điểm sau 90 giây, gấp ~15 lần ít hơn), <b>Bộ nhớ</b> theo đó, trong khi <b>Sai số tối đa</b> — độ lệch lớn nhất giữa trend và tín hiệu thật tại cùng thời điểm — giữ ở <b>2.0%</b>, đúng ngưỡng deadband. Đó là lời hứa của compression: <i>ít dữ liệu, sai số bị kẹp</i>.',
       ],
       callout: { kind: 'insight', text: '<b>Deadband compression</b>: lưu khi |Δ| > deadband. Kết quả: gấp nhiều lần ít điểm hơn, với sai số đảm bảo ≤ deadband — chọn được trade-off thay vì "ghi hết".' },
       world: stepWorld({ auto: true, level: 0.5, demand: 40, hist: true, intervalMs: 100, deadband: 2, maxMs: 2 }),
@@ -177,7 +177,7 @@ export default {
       title: 'Vẫn sống khi tín hiệu đứng im: lưu cưỡng bức mỗi 2 s',
       body: [
         'Deadband có một lỗ hổng: nếu tín hiệu <i>đứng im</i> — van đóng, bơm tắt, mức kẹp một chỗ suốt một tiếng — thì chẳng có điểm nào được lưu, và trend lại trống trơn như thể tag chết. Historian thật đối phó bằng <b>lưu cưỡng bức</b> (max interval): dù không đổi gì, cứ mỗi <b>2 giây</b> vẫn ghi một điểm "còn sống".',
-        'Van xả V102 mở 10% trong bước này: bơm bù kịp, mức gần như phẳng ~60% — và metric <b>Điểm lưu</b> vẫn tăng đều (~15 điểm mỗi 30 giây, đúng nhịp lưu cưỡng bức). Một tag phẳng vẫn <i>được ghi</i>: đồng nghĩa "tôi còn sống, giá trị là 60%". Đây là nền của watchdog dữ liệu (module 07).',
+        'Van xả V102 mở 10% trong bước này: bơm bù kịp, mức gần như phẳng ~58% — và metric <b>Điểm lưu</b> vẫn tăng đều (~17 điểm mỗi 30 giây, đúng nhịp lưu cưỡng bức 2 s). Một tag phẳng vẫn <i>được ghi</i>: đồng nghĩa "tôi còn sống, giá trị là 58%". Đây là nền của watchdog dữ liệu (module 07).',
       ],
       callout: { kind: 'tip', text: '<b>Max interval</b>: lưu cưỡng bức mỗi N giây dù giá trị không đổi. Trend phẳng nhưng đều đặn = tag sống; im hẳn = mất tín hiệu.' },
       world: stepWorld({ auto: true, level: 0.58, demand: 10, hist: true, intervalMs: 100, deadband: 2, maxMs: 2 }),
@@ -185,9 +185,9 @@ export default {
     },
     {
       chapter: 'pitfall', short: 'Trend che sự cố',
-      title: 'Deadband 10% hoặc historian tắt: sự cố 30% biến mất khỏi trend',
+      title: 'Deadband 10% hoặc historian tắt: sự cố 40% biến mất khỏi trend',
       body: [
-        'Cùng một kịch bản khủng hoảng, hai cấu hình. Từ giây thứ 8, van <span class="term">V102</span> mở toang: mức tụt từ 50% xuống ~20% — đó là <b>sự thật</b> (theo dõi <b>Mức bình</b> live). Nhưng trend ghi với deadband <b>10%</b> chỉ chốt được 3 điểm: 50% → 40% → 30% — mỗi điểm cách mẫu trước đúng ngưỡng, rồi thôi. Lòng chảo thật 20% <b>không bao giờ xuất hiện trên trend</b>: nhìn <b>Trend max</b> 50% tưởng bình vẫn giữa dải.',
+        'Cùng một kịch bản khủng hoảng, hai cấu hình. Từ giây thứ 8, van <span class="term">V102</span> mở toang: mức tụt từ 50% xuống ~8% — đó là <b>sự thật</b> (theo dõi <b>Mức bình</b> live). Nhưng trend ghi với deadband <b>10%</b> chỉ chốt được 5 điểm — mỗi điểm cách mẫu trước đúng ngưỡng, dừng ở ~30% khi vòng hysteresis cắt bơm. Lòng chảo thật 8% <b>không bao giờ xuất hiện trên trend</b>: nhìn <b>Trend max</b> 50% tưởng bình vẫn giữa dải, còn đáy trend 30% tưởng chỉ là dao động thường.',
         'Tệ hơn nữa: nếu historian <i>tắt</i> (ai đó dừng service "cho nhẹ server") thì ngay cả bóng mờ đó cũng không có — <b>Điểm lưu = 0</b>, sự cố đã xảy ra và không một byte nào ghi lại. Trend trông bình thường, nhà máy thì không.',
       ],
       callout: { kind: 'warn', text: '<b>Compression có giá: chi tiết.</b> Deadband phải nhỏ hơn "dao động tối thiểu bạn phải thấy". Trend phẳng không có nghĩa là nhà máy phẳng — kiểm tra live trước khi kết luận.' },
