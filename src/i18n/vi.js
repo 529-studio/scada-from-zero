@@ -43,6 +43,7 @@ export default {
     active: 'Đang hoạt động', acks: 'Số ACK',
     relay: 'Rơ-le an toàn', stuck: 'Ngõ ra PLC',
     ma: 'Vòng tín hiệu', quality: 'Chất lượng', bump: 'Giật',
+    frozen: 'Giá trị hiển thị', leader: 'Leader', server: 'Server nối', gap: 'Khoảng mù',
   },
   lessons: {
     'scan-cycle': { title: 'Chu kỳ scan: Đọc — Nghĩ — Ghi' },
