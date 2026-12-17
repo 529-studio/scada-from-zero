@@ -18,7 +18,6 @@ npm test         # node:test — sim physics + sanitizer XSS suite
 ```
 src/
 ├─ main.js            # router + lesson runner
-├─ boot.js            # theme/lang restore before first paint (classic script)
 ├─ progress.js        # localStorage progress (validated)
 ├─ engine/
 │  ├─ sim.js          # mô phỏng vật lý thật: tank, pump, valve, PLC scan, conveyor, filler
@@ -29,7 +28,9 @@ src/
 │  └─ lessons/        # mỗi lesson 1 file: makeWorld + steps[].world/scene/metrics
 └─ i18n/              # vi / en
 test/                 # node:test — sim physics + audit regressions
-public/_headers       # security headers (Netlify/CF Pages)
+public/
+├─ boot.js            # theme/lang restore trước first paint (classic script, Vite copy vào dist)
+└─ _headers           # security headers (CSP, X-Frame-Options, …)
 ```
 
 Nguyên tắc: **metrics là con số thật tính từ sim**, không hardcode. Mỗi lesson chỉ đặt điều kiện ban đầu + tham số.
@@ -43,9 +44,20 @@ npm test && npm run build \
 ```
 (đảm bảo boot script được bundle vào dist, không rò rỉ tham chiếu /src)
 
+## CI & Deploy
+
+- `.github/workflows/ci.yml` — mọi push/PR vào `dev`/`main`: `npm ci` → `npm test` → `npm run build` → build-output guard → `npm audit --audit-level=high`.
+- `.github/workflows/deploy.yml` — push vào `dev`: chạy lại toàn bộ test + guard rồi deploy `dist/` lên GitHub Pages.
+- URL: `https://529-studio.github.io/scada-from-zero/` (khớp `base` trong `vite.config.js`).
+- Bật Pages lần đầu: Settings → Pages → Source = **GitHub Actions** (hoặc `gh api -X POST repos/529-studio/scada-from-zero/pages -f build_type=workflow`).
+
 ## Roadmap
 
 - [x] S1: sim engine + scene engine + lesson "Chu kỳ scan"
 - [x] S2: course map, routing, progress (→ `dev`)
-- [ ] S3: modules 01–04 (module 01 đã có lesson đầu tiên: bottling-line)
+- [ ] S3: modules 01–04
+  - [x] S3a: module 01 — bottling-line
+  - [ ] S3b: module 01 — sensors-actuators, manual-auto
+  - [ ] S3c: module 02 — tank-control, pid
 - [ ] S4: sandbox mode
+- [x] CI + deploy pipeline (GitHub Actions → Pages)
