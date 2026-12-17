@@ -40,9 +40,9 @@ export const modules = [
     L('scada-failover', 'Failover SCADA server', true),
   ]),
   M('otsec', '08', 'Bảo mật OT', 'teal', [
-    L('purdue', 'Purdue model'),
-    L('it-ot', 'IT vs OT mindset'),
-    L('stuxnet', 'Stuxnet & bài học'),
+    L('purdue', 'Purdue model', true),
+    L('it-ot', 'IT vs OT mindset', true),
+    L('stuxnet', 'Stuxnet & bài học', true),
   ]),
   M('design', '09', 'Thiết kế toàn hệ thống', 'slate', [
     L('design-water', 'Thiết kế trạm cấp nước'),
