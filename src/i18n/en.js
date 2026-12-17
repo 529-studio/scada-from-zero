@@ -21,6 +21,13 @@ export default {
     setpoint: 'Setpoint', target: 'Target', output: 'Output', error: 'Error', demand: 'Demand',
     peak: 'Peak', integral: 'Integral',
     sensor: 'Sensor signal', prox: 'Bottle prox', spill: 'Spilled',
+    cycle: 'Poll cycle', msgsPoll: 'Polling msg/s', msgsRbe: 'RBE msg/s',
+    msgs: 'Messages/s', staleness: 'Data age', lag: 'Observed lag',
+    saving: 'Bandwidth saved',
+    raw: 'Raw (decimal)', hex: 'Raw (hex)', eng: 'Engineering',
+    pumpcmd: 'Pump cmd (HR0)', setpoint: 'Level setpoint (HR1)', float: 'Float 32 (HR2–3)',
+    exceptions: 'Exceptions', lastex: 'Exception code', requests: 'Transactions',
+    reqms: 'Time per transaction',
   },
   lessons: {
     'scan-cycle': { title: 'The scan cycle: Read — Think — Write' },

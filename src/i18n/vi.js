@@ -21,6 +21,13 @@ export default {
     setpoint: 'Đích', target: 'Mục tiêu', output: 'Ngõ ra', error: 'Lỗi', demand: 'Nhu cầu',
     peak: 'Đỉnh', integral: 'Tích phân',
     sensor: 'Tín hiệu cảm biến', prox: 'Cảm biến gần chai', spill: 'Nước tràn',
+    cycle: 'Chu kỳ poll', msgsPoll: 'Polling tin/s', msgsRbe: 'RBE tin/s',
+    msgs: 'Tin nhắn/s', staleness: 'Số liệu cũ', lag: 'Trễ thấy',
+    saving: 'Tiết kiệm băng thông',
+    raw: 'Raw (thập phân)', hex: 'Raw (hex)', eng: 'Giá trị KT',
+    pumpcmd: 'Lệnh bơm (HR0)', setpoint: 'Đích mức (HR1)', float: 'Float 32 (HR2–3)',
+    exceptions: 'Exceptions', lastex: 'Mã exception', requests: 'Giao dịch',
+    reqms: 'Thời gian 1 giao dịch',
   },
   lessons: {
     'scan-cycle': { title: 'Chu kỳ scan: Đọc — Nghĩ — Ghi' },
