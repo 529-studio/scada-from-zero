@@ -150,7 +150,7 @@ export default {
         'Mức rơi dưới 35% → PLC "bật bơm" — lệnh đã ra, PLC xong việc và mãi tin lệnh đã làm việc. Không có <span class="term">flow switch</span> trên đường ống để xác nhận nước có chảy thật, nên không ai phát hiện. Mực rơi tiếp, chạm LL, PLC ngắt dây — cả dòng sản phẩm dừng vì một trục gãy mà hệ thống không nhìn thấy.',
       ],
       callout: { kind: 'warn', text: '<b>Lệnh ≠ kết quả</b>. Actuator quan trọng phải có cảm biến phản hồi: flow switch, công tắc vị trí van, tiếp điểm phụ của contactor. Thiếu mắt kiểm tra ở ngõ ra, vòng điều khiển chỉ tròn một nửa.' },
-      world: stepWorld({ mode: 'manual', pumpFlow: 0, pumpRunning: true, level: 0.4, lineRunning: true }),
+      world: stepWorld({ mode: 'auto', pumpFlow: 0, pumpRunning: true, level: 0.4, lineRunning: true }),
       scene: sceneOf, metrics: metrics('level', 'output', 'flow', 'line'),
     },
   ],
