@@ -165,16 +165,20 @@ test('sensors: failed LSL flatlines at 0%; PLC misjudges and overfills', () => {
 
 test('sensors: output ON with broken coupling → zero flow, undetected, level falls', () => {
   const w = sensors.steps[4].world()   // pumpFlow 0, level 0.4, line running
-  const p = w.byName('P101'), t = w.byName('T101')
-  assert.equal(p.running, true, 'output energized')
-  assert.equal(p.flow(), 0, 'but no water moves')
-  for (let i = 0; i < 200; i++) w.step(0.1)   // 20 s
-  assert.equal(p.flow(), 0, 'still zero flow')
+  const p = w.byName('P101'), t = w.byName('T101'), c = w.byName('C101')
+  assert.equal(p.running, false, 'output idle at entry')
+  for (let i = 0; i < 200; i++) w.step(0.1)   // 20 s: level falls below lo 35% → PLC energizes
+  assert.equal(p.running, true, 'PLC turned the pump ON below 35%')
+  assert.equal(p.flow(), 0, 'command ON but no water moves')
   assert.ok(t.level < 0.4, `level fell despite output ON (${(t.level * 100).toFixed(0)}%)`)
   const out = sensors.steps[4].metrics(w).find(m => m.k === 'output').v
   const flow = sensors.steps[4].metrics(w).find(m => m.k === 'flow').v
   assert.equal(out, 'ON')
   assert.equal(flow, '0.0 L/s')
+  // keep draining: LL interlock trips the conveyor; with zero flow the tank empties
+  for (let i = 0; i < 900; i++) w.step(0.1)
+  assert.equal(c.running, false, 'LL interlock stopped the line')
+  assert.ok(t.level < 0.05, `tank drained dry (${(t.level * 100).toFixed(1)}%)`)
 })
 
 // ─── 4. manual-auto: MAN drifts, AUTO holds band, AUTO+dead sensor drifts ────
@@ -215,7 +219,7 @@ test('manual-auto: AUTO hysteresis holds level inside the band 35–75%', () => 
   const w = manual.steps[2].world()   // auto, level 0.5
   const t = w.byName('T101'), p = w.byName('P101')
   let min = 1, max = 0
-  for (let i = 0; i < 900; i++) {   // 90 s ≈ 3 band cycles
+  for (let i = 0; i < 900; i++) {   // 90 s ≈ one full band cycle
     w.step(0.1)
     min = Math.min(min, t.level); max = Math.max(max, t.level)
   }
@@ -229,16 +233,16 @@ test('manual-auto: hysteresis avoids chattering around a single threshold', () =
   const w = manual.steps[3].world()   // auto, level 0.36 (just above lo)
   const p = w.byName('P101')
   let toggles = 0, prev = p.running, longestOn = 0, onRun = 0
-  for (let i = 0; i < 600; i++) {   // 60 s
+  for (let i = 0; i < 800; i++) {   // 80 s — one full ~88 s band cycle (minus tail)
     w.step(0.1)
     if (p.running !== prev) { toggles++; prev = p.running; longestOn = Math.max(longestOn, onRun); onRun = 0 }
     else if (p.running) onRun++
   }
   longestOn = Math.max(longestOn, onRun)
   // a single-threshold controller would toggle many times; the band gives one
-  // continuous ON leg of many seconds instead of rapid flapping
+  // continuous ON leg of ≥12 s (40 L at ~2.86 L/s ≈ 14 s) instead of flapping
   assert.ok(toggles <= 2, `pump switched at most once per band run (${toggles} toggles)`)
-  assert.ok(longestOn >= 30, `ON leg is continuous, ≥30 s (${(longestOn * 0.1).toFixed(0)} s)`)
+  assert.ok(longestOn * 0.1 >= 12, `ON leg continuous ≥12 s (${(longestOn * 0.1).toFixed(1)} s)`)
 })
 
 test('manual-auto: AUTO with failed sensor drifts — worst case overfills, no alarm', () => {

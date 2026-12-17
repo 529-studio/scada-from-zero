@@ -104,10 +104,11 @@ test('module-02: scene link endpoints resolve, metric keys exist in vi+en, rich 
       for (const link of spec.links)
         assert.ok(ids.has(link.from) && ids.has(link.to),
           `${id} step ${i}: link ${link.from}->${link.to} resolvable`)
-      // scene entity id === world entity name (main.js merges by byName(id))
+      // scene entity id MUST resolve in the world by name (never silently skip)
       for (const e of spec.entities) {
         const live = w.byName(e.id)
-        if (live) assert.equal(e.id, live.name, `${id} step ${i}: scene id ${e.id} === world name`)
+        assert.ok(live, `${id} step ${i}: scene id '${e.id}' resolves in world`)
+        assert.equal(e.id, live.name, `${id} step ${i}: scene id ${e.id} === world name`)
       }
       if (s.metrics) {
         for (const mt of s.metrics(w)) {
@@ -182,28 +183,43 @@ test('P-only settles with a real steady-state offset below setpoint', async () =
 test('PI drives the level to setpoint within tolerance', async () => {
   const L = lessons['pid']
   const w = L.steps[3].world()                     // tuning: PI
-  let settledAt = null
+  let peak = 0
   for (let i = 0; i < 2000; i++) {
     w.step(0.1)
-    if (settledAt == null && Math.abs(w.byName('T101').level * 100 - 60) <= 1) settledAt = w.t
+    peak = Math.max(peak, w.byName('T101').level * 100)
   }
-  assert.ok(settledAt != null && settledAt < 60, `PI settles at ${settledAt?.toFixed(1)}s`)
-  const err = Math.abs(60 - w.byName('T101').level * 100)
-  assert.ok(err <= 1, `final error ${err.toFixed(2)}% ≤ 1%`)
+  assert.ok(peak >= 63 && peak <= 65, `PI overshoot peak ~64% (${peak.toFixed(1)}%)`)
+  // after the transient the level stays within ±1% of 60% for the remainder
+  for (let i = 0; i < 600; i++) {
+    w.step(0.1)
+    const err = Math.abs(60 - w.byName('T101').level * 100)
+    assert.ok(err <= 1, `PI settled within ±1% at t=${w.t.toFixed(0)}s (err ${err.toFixed(2)}%)`)
+  }
 })
 
 test('PID reaches setpoint with a smaller overshoot than PI', async () => {
   const L = lessons['pid']
   const peakOf = (stepIdx) => {
     const w = L.steps[stepIdx].world()
-    for (let i = 0; i < 2000; i++) w.step(0.1)
-    return w._peak
+    let peak = 0
+    for (let i = 0; i < 2000; i++) {
+      w.step(0.1)
+      peak = Math.max(peak, w.byName('T101').level * 100)
+    }
+    return { peak, finalErr: Math.abs(60 - w.byName('T101').level * 100) }
   }
-  const piPeak = peakOf(3)
-  const pidPeak = peakOf(4)
-  assert.ok(pidPeak < piPeak, `PID peak ${pidPeak.toFixed(1)} < PI peak ${piPeak.toFixed(1)}`)
-  // both converge to setpoint
-  assert.ok(Math.abs(60 - piPeak) > 0, 'sanity: peaks recorded')
+  const pi = peakOf(3), pidR = peakOf(4)
+  assert.ok(pidR.peak < pi.peak, `PID peak ${pidR.peak.toFixed(1)} < PI peak ${pi.peak.toFixed(1)}`)
+  assert.ok(pidR.peak >= 62 && pidR.peak <= 64.5, `PID peak ~63.3% (${pidR.peak.toFixed(1)}%)`)
+  assert.ok(pi.finalErr <= 1 && pidR.finalErr <= 1, 'both converge to setpoint')
+})
+
+test('tank-control disturbance: supply shortage drains the tank to empty', async () => {
+  const L = lessons['tank-control']
+  const w = L.steps[3].world()                     // demand 100% from t=10s
+  for (let i = 0; i < 1200; i++) w.step(0.1)       // 120 s
+  assert.equal(w.byName('P101').running, true, 'pump stays ON full effort')
+  assert.ok(w.byName('T101').level <= 0.02, `level drains to empty (${(w.byName('T101').level * 100).toFixed(1)}%)`)
 })
 
 test('integral windup: without anti-windup the integral runs away and the tank overfills', async () => {

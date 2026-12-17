@@ -167,7 +167,7 @@ export default {
         'Thêm chữ I: <code>output = Kp × error + Ki × ∫error dt</code> với <code>Ki = 4</code>. Mỗi scan, tích phân cộng dồn sai lệch vào ngõ ra — còn sai lệch là còn đẩy. Chừng nào mức chưa tới 60%, ngõ ra còn tăng.',
         'Xem metric <b>Lỗi</b> về đúng <b>0%</b>: mức chạm đích, không còn offset. Nhưng để ý <b>Đỉnh</b>: mức vượt đích chừng <b>4%</b> (peak ~64%) trước khi quay lại. Tích phân "ghi nợ" trong lúc leo dốc — khi tới đích thì đã thừa năng lượng.',
       ],
-      callout: { kind: 'tip', text: '<b>I xoá offset bằng cách nhớ</b>: sai lệch kéo dài càng lâu, ngõ ra càng được đẩy. Cái giá của trí nhớ là quán tính — nhìn metric <b>Vọt lố</b>.' },
+      callout: { kind: 'tip', text: '<b>I xoá offset bằng cách nhớ</b>: sai lệch kéo dài càng lâu, ngõ ra càng được đẩy. Cái giá của trí nhớ là quán tính — nhìn metric <b>Đỉnh</b>.' },
       world: stepWorld({ tuning: 'PI', level: 0.3, demand: 40 }),
       scene: sceneOf, metrics,
     },

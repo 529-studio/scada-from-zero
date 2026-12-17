@@ -26,7 +26,7 @@ export function pidController({
 
   const controller = {
     get setpoint() { return setpoint },
-    set setpoint(v) { setpoint = Number(v) },
+    set setpoint(v) { if (Number.isFinite(v)) setpoint = v },   // reject NaN/Infinity
     get integral() { return integral },
     set integral(v) { integral = Number(v) },
     get lastError() { return lastError },

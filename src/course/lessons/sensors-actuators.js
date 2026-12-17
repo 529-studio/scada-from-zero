@@ -6,11 +6,14 @@ import { World, tank, pump, valve, plc, processLine, conveyor, filler, sensor, r
 
 // ── lesson-local instrument: sản phẩm đẩy vào khi bình đã đầy nắp là nước trên
 // sàn — đo trực tiếp từ mô phỏng mỗi tick, không phải con số gán sẵn. ─────────
-const spillMeter = ({ tankName, pumpName }) => ({
+const spillMeter = ({ tankName, pumpName, valveName, maxFlow }) => ({
   kind: 'spillMeter', id: uid(), name: 'SPILL', spilled: 0,
   step(dt) {
-    const w = this.world, t = w?.byName(tankName), p = w?.byName(pumpName)
-    if (t && p && t.level >= 0.999 && p.flow() > 0) this.spilled += p.flow() * dt
+    const w = this.world, t = w?.byName(tankName), p = w?.byName(pumpName), v = w?.byName(valveName)
+    if (t && p && t.level >= 0.999) {
+      const net = p.flow() - (v ? v.flow(maxFlow) : 0)   // true overflow = inflow − outflow
+      if (net > 0) this.spilled += net * dt
+    }
   },
 })
 
@@ -40,7 +43,7 @@ const makeWorld = (cfg = {}) => {
   w.add(sensor({ name: 'LSL', failed: cfg.lslFail ?? false, read: () => w.byName('T101').level }))
   w.add(sensor({ name: 'BPS', read: () =>
     (w.byName('C101')?.bottles ?? []).some(b => Math.abs(b.x - 0.35) < 0.04) ? 1 : 0 }))
-  w.add(spillMeter({ tankName: 'T101', pumpName: 'P101' }))
+  w.add(spillMeter({ tankName: 'T101', pumpName: 'P101', valveName: 'V102', maxFlow: 1.0 }))
   const c = w.add(plc({ name: 'PLC', scanMs: 100, logic: () => {} }))
   c.mode = cfg.mode ?? 'auto'
   if (cfg.welded) c.logic = () => { w.byName('P101').running = true }   // ngõ ra bị kẹt ON
@@ -150,7 +153,7 @@ export default {
         'Mức rơi dưới 35% → PLC "bật bơm" — lệnh đã ra, PLC xong việc và mãi tin lệnh đã làm việc. Không có <span class="term">flow switch</span> trên đường ống để xác nhận nước có chảy thật, nên không ai phát hiện. Mực rơi tiếp, chạm LL, PLC ngắt dây — cả dòng sản phẩm dừng vì một trục gãy mà hệ thống không nhìn thấy.',
       ],
       callout: { kind: 'warn', text: '<b>Lệnh ≠ kết quả</b>. Actuator quan trọng phải có cảm biến phản hồi: flow switch, công tắc vị trí van, tiếp điểm phụ của contactor. Thiếu mắt kiểm tra ở ngõ ra, vòng điều khiển chỉ tròn một nửa.' },
-      world: stepWorld({ mode: 'auto', pumpFlow: 0, pumpRunning: true, level: 0.4, lineRunning: true }),
+      world: stepWorld({ mode: 'auto', pumpFlow: 0, pumpRunning: false, level: 0.4, lineRunning: true }),
       scene: sceneOf, metrics: metrics('level', 'output', 'flow', 'line'),
     },
   ],

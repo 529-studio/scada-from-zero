@@ -4,12 +4,16 @@
 import { World, tank, pump, valve, plc, processLine, sensor, resetIds, uid } from '../../engine/sim.js'
 import { hysteresisLogic } from '../../engine/sim.js'
 
-// ── lesson-local: đếm nước tràn khi mức chạm nắp trong khi bơm vẫn chạy ──────
-const spillMeter = ({ tankName, pumpName }) => ({
+// ── lesson-local: đếm nước tràn thật = phần bơm đẩy vào vượt quá phần van xả
+// thoát ra khi bình đã đầy nắp (net inflow − outflow, đo trực tiếp từ sim) ───
+const spillMeter = ({ tankName, pumpName, valveName, maxFlow }) => ({
   kind: 'spillMeter', id: uid(), name: 'SPILL', spilled: 0,
   step(dt) {
-    const w = this.world, t = w?.byName(tankName), p = w?.byName(pumpName)
-    if (t && p && t.level >= 0.999 && p.flow() > 0) this.spilled += p.flow() * dt
+    const w = this.world, t = w?.byName(tankName), p = w?.byName(pumpName), v = w?.byName(valveName)
+    if (t && p && t.level >= 0.999) {
+      const net = p.flow() - (v ? v.flow(maxFlow) : 0)
+      if (net > 0) this.spilled += net * dt
+    }
   },
 })
 
@@ -35,7 +39,7 @@ const makeWorld = (cfg = {}) => {
   w.add(valve({ name: 'V102', open: cfg.valveOpen ?? 40 }))
   w.add(processLine({ pumpName: 'P101', tankName: 'T101', valveName: 'V102', maxFlow: 1.36 }))
   w.add(sensor({ name: 'LSL', failed: cfg.lslFail ?? false, read: () => w.byName('T101').level }))
-  w.add(spillMeter({ tankName: 'T101', pumpName: 'P101' }))
+  w.add(spillMeter({ tankName: 'T101', pumpName: 'P101', valveName: 'V102', maxFlow: 1.36 }))
   w.add(hmiStation())
   const c = w.add(plc({ name: 'PLC', scanMs: 100, logic: () => {} }))
   c.mode = cfg.mode ?? 'auto'
@@ -99,7 +103,7 @@ export default {
       title: 'Không ai gạt công tắc → bình cạn dần',
       body: [
         'Van V102 vẫn xả 40% (0.54 L/s), không ai bật bơm: mức tụt khỏi dải 35–75% và lao về cạn. Toàn nhà máy đợi một người đi gạt công tắc.',
-        'Bậc 2 — <b>MAN từ xa</b>: thay vì đi tới tủ, vận hành viên bấm nút <b>Bơm</b> trên <span class="term">HMI</span>; lệnh đi qua PLC tới bơm. Tay vẫn ra quyết định, chân không cần đi nữa. Nhưng bản chất chưa đổi: mỗi giây vẫn cần một người nhìn và bấm đúng lúc.',
+        'Bậc 2 — <b>MAN từ xa</b>: thay vì đi tới tủ, vận hành viên bấm nút <b>Bơm</b> trên <span class="term">HMI</span>; lệnh đi qua PLC tới bơm. Tay vẫn ra quyết định, chân không cần đi nữa. Nhưng bản chất chưa đổi: mỗi giây vẫn cần một người nhìn và bấm đúng lúc — và bước này chưa có ai bấm, nên bình cứ cạn dần trên màn hình HMI.',
       ],
       callout: { kind: 'tip', text: '<b>Remote MAN</b> tiện hơn MAN tại chỗ (người ở phòng điều khiển, an toàn hơn khi khu vực nguy hiểm) — nhưng vẫn là mắt người + tay người, không tự chạy được.' },
       world: stepWorld({ mode: 'man', pumpRunning: false, level: 0.23 }),
@@ -121,7 +125,7 @@ export default {
       title: 'Hai ngưỡng thay vì một: chống dập dềnh thiết bị',
       body: [
         'Thử nghĩ nếu chỉ có một ngưỡng 50%: bật dưới 50, tắt trên 50 — bơm sẽ bật–tắt mỗi vài giây quanh ngưỡng, contactor gõ như bấm điện tử, motor nóng, hỏng sớm. Hiện tượng đó gọi là <span class="term">chattering</span>.',
-        'Với hai ngưỡng, cứ qua 35% là bơm chạy <i>liên tục</i> tới 75% mới được nghỉ. Ở đây vòng 35→75→35 mất vài phút — số lần đóng/ngắt giảm gấp trăm lần so với quanh một ngưỡng duy nhất. Cùng nguyên lý, lớn hơn: tank cấp nước thành phố bật bơm theo dải, máy nén điều hòa chạy theo dải.',
+        'Với hai ngưỡng, cứ qua 35% là bơm chạy <i>liên tục</i> tới 75% mới được nghỉ. Ở đây vòng 35→75→35 mất khoảng 1,5 phút (14 giây bơm, 74 giây xả) — số lần đóng/ngắt giảm gấp trăm lần so với quanh một ngưỡng duy nhất. Cùng nguyên lý, lớn hơn: tank cấp nước thành phố bật bơm theo dải, máy nén điều hòa chạy theo dải.',
       ],
       callout: { kind: 'tip', text: '<b>Hysteresis (deadband)</b>: khoảng lệch giữa ngưỡng bật và ngưỡng tắt. Càng rộng — thiết bị càng ít đóng/ngắt, mức càng dao động nhiều. Chọn dải là bài toán kinh tế: tuổi thiết bị vs độ ổn định.' },
       world: stepWorld({ mode: 'auto', pumpRunning: false, level: 0.36 }),
