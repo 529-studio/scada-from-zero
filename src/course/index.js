@@ -45,9 +45,9 @@ export const modules = [
     L('stuxnet', 'Stuxnet & bài học', true),
   ]),
   M('design', '09', 'Thiết kế toàn hệ thống', 'slate', [
-    L('design-water', 'Thiết kế trạm cấp nước'),
-    L('design-bottling', 'Thiết kế dây chuyền chiết rót'),
-    L('design-interview', 'Thiết kế phỏng vấn SCADA'),
+    L('design-water', 'Thiết kế trạm cấp nước', true),
+    L('design-bottling', 'Thiết kế dây chuyền chiết rót', true),
+    L('design-interview', 'Thiết kế phỏng vấn SCADA', true),
   ]),
 ]
 

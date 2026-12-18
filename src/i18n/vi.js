@@ -46,6 +46,8 @@ export default {
     frozen: 'Giá trị hiển thị', leader: 'Leader', server: 'Server nối', gap: 'Khoảng mù',
     itwrite: 'Ghi từ IT', blast: 'Phạm vi lan', downtime: 'Downtime',
     hmidisp: 'Màn hình', mitm: 'Đối chiếu HMI',
+    rate2: 'Tốc độ dây', score: 'Điểm thiết kế', avail: 'Dự phòng',
+    tags: 'Số tag',
   },
   lessons: {
     'scan-cycle': { title: 'Chu kỳ scan: Đọc — Nghĩ — Ghi' },
