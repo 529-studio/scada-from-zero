@@ -46,6 +46,8 @@ export default {
     frozen: 'Displayed value', leader: 'Leader', server: 'Connected server', gap: 'Blind gap',
     itwrite: 'IT write', blast: 'Blast radius', downtime: 'Downtime',
     hmidisp: 'HMI display', mitm: 'HMI cross-check',
+    rate2: 'Line rate', score: 'Design score', avail: 'Redundancy',
+    tags: 'Tag count',
   },
   lessons: {
     'scan-cycle': { title: 'The scan cycle: Read — Think — Write' },
