@@ -57,7 +57,7 @@ npm test && npm run build \
 
 - [x] S1: sim engine + scene engine + lesson "Chu kỳ scan"
 - [x] S2: course map, routing, progress (→ `dev`)
-- [ ] S3: modules 01–04
+- [x] S3: modules 01–09 — **9 modules · 28 lessons đã sẵn sàng**
   - [x] S3a: module 01 — bottling-line
   - [x] S3b: module 01 — sensors-actuators, manual-auto
   - [x] S3c: module 02 — tank-control, pid
@@ -67,6 +67,6 @@ npm test && npm run build \
   - [x] S3g: module 06 — interlocks, failsafe, handover
   - [x] S3h: module 07 — stale-watchdog, redundant-plc, scada-failover
   - [x] S3i: module 08 — purdue, it-ot, stuxnet
-  - [ ] S3j: module 09 — design-water, design-bottling, design-interview
+  - [x] S3j: module 09 — design-water, design-bottling, design-interview
 - [ ] S4: sandbox mode
-- [x] CI + deploy pipeline (GitHub Actions → Pages)
+- [x] CI + deploy pipeline (GitHub Actions + Vercel)
