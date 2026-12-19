@@ -69,6 +69,16 @@ test('sanitize: comparison text and uppercase tags behave sanely', async () => {
   assert.equal(rich('<SPAN CLASS="term">PLC</SPAN>'), '<span class="term">PLC</span>')
   assert.ok(!rich('<b class=term onclick=alert(1)>x</b>').includes('onclick'))
 })
+
+test('sanitize: tag stack is balanced (unclosed, stray closing, crossing tags)', () => {
+  assert.equal(rich('<b>open'), '<b>open</b>')
+  assert.equal(rich('</b>stray'), 'stray')
+  assert.equal(rich('<b><i>x</b></i>'), '<b><i>x</i></b>')
+  assert.equal(rich('<span class="term"><b>x</span>'), '<span class="term"><b>x</b></span>')
+  assert.equal(rich('<b><i>a</b><code>b</code>'), '<b><i>a</i></b><code>b</code>')
+  assert.equal(rich('<br></br>'), '<br>')
+  assert.equal(rich('<b>1<br>2</b>'), '<b>1<br>2</b>')
+})
 test('progress.load rejects non-integer / negative steps', async () => {
   const store = {}
   globalThis.localStorage = {
@@ -76,16 +86,25 @@ test('progress.load rejects non-integer / negative steps', async () => {
     setItem: (k, v) => { store[k] = v },
   }
   // fresh module instance reads the corrupted store
-  store['sc:progress'] = JSON.stringify({ 'x': 1.5, 'y': -2, 'z': 'str', 'ok': 3 })
+  store['sc:progress'] = JSON.stringify({
+    x: 9, 'bottling-line': 3, 'scan-cycle': 2.9, 'made-up-lesson': 99, 'pid': -2,
+  })
   const mod = await import(`../src/progress.js?corrupt=${Math.random()}`)
   const p = mod.progress
-  // corrupted values dropped, valid int kept; set() floors floats
+  // unknown keys and corrupted values dropped, valid lessons kept
   assert.equal(p.get('x'), 0)
-  assert.equal(p.get('y'), 0)
-  assert.equal(p.get('z'), 0)
-  assert.equal(p.get('ok'), 3)
-  p.set('f', 2.9)
-  assert.ok(Number.isInteger(p.get('f')), `floored to int (${p.get('f')})`)
+  assert.equal(p.get('made-up-lesson'), 0)
+  assert.equal(p.get('pid'), 0)
+  assert.equal(p.get('bottling-line'), 3)
+  assert.equal(p.get('scan-cycle'), 0, 'non-integer step dropped on load')
+  assert.equal(p.totalPct(), 1, 'only valid lessons count toward progress')
+  p.set('made-up-lesson', 5)
+  assert.equal(p.get('made-up-lesson'), 0, 'unknown id cannot be written')
+  assert.equal(p.totalPct(), 1)
+  p.set('scan-cycle', 2.9)
+  assert.equal(p.get('scan-cycle'), 2, 'set() floors floats')
+  assert.ok(Number.isInteger(p.get('scan-cycle')))
+  assert.equal(p.totalPct(), 2)
   delete globalThis.localStorage   // cleanup — don't leak the mock into other tests
 })
 

@@ -4,6 +4,25 @@ Khóa học SCADA tương tác — mỗi khái niệm là một sơ đồ isomet
 
 Học từ con số 0: nhà máy, dây chuyền, PLC, scan cycle, HMI, historian, alarm — đến thiết kế một hệ thống hoàn chỉnh.
 
+## Phạm vi & nguồn tham khảo
+
+> **Khóa học này không phải giáo án chính thức của một nhà máy, tập đoàn hay nhà cung cấp nào.** Mỗi nhà máy có tag name, dải đo, quy trình vận hành và chuẩn nội bộ khác nhau (ví dụ trong ngành nước/dược/thực phẩm, các tập đoàn lớn thường có thêm tiêu chuẩn riêng như quy ước đặt tên tag, phân vùng mạng, quy trình quản lý thay đổi). Nội dung ở đây là bản nhập môn **trung lập với nhà cung cấp (vendor-neutral)**, tổng hợp từ các chuẩn quốc tế phổ biến và mô hình mẫu **trạm cấp nước + dây chuyền chiết rót** để minh họa.
+
+Các tài liệu/chuẩn nền tảng được tham chiếu:
+
+| Chủ đề trong khóa | Tài liệu / chuẩn tham chiếu |
+|---|---|
+| Phân tầng nhà máy – doanh nghiệp, mô hình Purdue (Level 0–4) | **ISA-95 / IEC 62264** — Enterprise-Control System Integration; mô tả trong [NIST SP 800-82 Rev. 3](https://csrc.nist.gov/pubs/sp/800/82/r3/final) |
+| Thiết kế HMI, màu sắc, cảnh báo màn hình | **ISA-101.01** — Human-Machine Interfaces for Process Automation Systems ([ISA](https://www.isa.org/standards-and-publications/isa-standards/isa-101-standards)) |
+| Quản lý báo động, ưu tiên, shelving, floating | **ISA-18.2 / IEC 62682** — Management of Alarm Systems for the Process Industries; **EEMUA 191** — Alarm Systems: A Guide to Design, Management and Procurement ([EEMUA](https://www.eemua.org/)) |
+| PLC, scan cycle, ngôn ngữ lập trình | **IEC 61131-3** — Programmable controllers, Part 3: Programming languages ([IEC 61131-3:2013](https://webstore.iec.ch/en/publication/4552); bản 2025 đã thay thế) |
+| An toàn chức năng, interlock, lớp bảo vệ độc lập | **IEC 61511** — Functional safety: Safety instrumented systems for the process industry sector |
+| An ninh OT, phân vùng, DMZ, Zero Trust / IT–OT | **IEC 62443** series (Security for industrial automation and control systems); [NIST SP 800-82 Rev. 3](https://csrc.nist.gov/pubs/sp/800/82/r3/final) — Guide to Operational Technology (OT) Security |
+| Giao tiếp công nghiệp | **IEC 62541** — OPC Unified Architecture ([OPC Foundation](https://opcfoundation.org/about/opc-technologies/opc-ua/)); **Modbus Application Protocol V1.1b3** ([Modbus Organization](https://www.modbus.org/)); **MQTT 5.0** — OASIS Standard ([OASIS](https://www.oasis-open.org/standard/mqtt/)) |
+| Historian, xu hướng, độ trễ dữ liệu | Thực hành chung ngành (time-series historian, deadband, nén dữ liệu, chất lượng tag) — không gắn với một sản phẩm cụ thể |
+
+Ghi chú: tên chuẩn và số hiệu chỉ dùng để tra cứu; nội dung bài học minh họa các nguyên tắc phổ biến, không thay thế tiêu chuẩn gốc hay quy trình nội bộ của nhà máy. Bản dịch/tóm tắt trên trang chỉ là mô tả ngắn gọn do khóa học tự soạn.
+
 ## Chạy local
 
 ```bash
@@ -18,7 +37,7 @@ npm test         # node:test — sim physics + sanitizer XSS suite
 ```
 src/
 ├─ main.js            # router + lesson runner
-├─ progress.js        # localStorage progress (validated)
+├─ progress.js        # localStorage progress (validated + known lesson ids only)
 ├─ engine/
 │  ├─ sim.js          # mô phỏng vật lý thật: tank, pump, valve, PLC scan, conveyor, filler
 │  ├─ sandbox.js      # S4 sandbox: plant tự do (auto/manual, sự cố tiêm được), DOM-free
@@ -30,8 +49,9 @@ src/
 └─ i18n/              # vi / en
 test/                 # node:test — sim physics + audit regressions
 public/
-├─ boot.js            # theme/lang restore trước first paint (classic script, Vite copy vào dist)
-└─ vercel.json        # security headers (CSP, X-Frame-Options, …) cho Vercel
+└─ boot.js            # theme/lang restore trước first paint (classic script, Vite copy vào dist)
+vercel.json           # security headers (CSP, X-Frame-Options, COOP/CORP, …) cho Vercel
+
 ```
 
 Nguyên tắc: **metrics là con số thật tính từ sim**, không hardcode. Mỗi lesson chỉ đặt điều kiện ban đầu + tham số.
@@ -51,7 +71,7 @@ npm test && npm run build \
 - `.github/workflows/ci.yml` — mọi push/PR vào `dev`/`main`: `npm ci` → `npm test` → `npm run build` → build-output guard → `npm audit --audit-level=high`.
 - `.github/workflows/build-guard.yml` — guard như trên cho nhánh còn lại (test + build + guard + audit).
 - **Deploy thủ công**: sau khi merge/push `dev`, chạy `vercel --prod --yes` từ máy có Vercel CLI đã login (`vercel whoami`).
-- Security headers (CSP `script-src 'self'`, X-Frame-Options…) cấu hình trong `vercel.json`, được guard kiểm tra trong CI.
+- Security headers (CSP `script-src 'self'`, `style-src 'self'` không `unsafe-inline`, X-Frame-Options, COOP/CORP…) cấu hình trong `vercel.json`; CSP trong `index.html` được test parity khớp 100% với header; workflow pin actions theo commit SHA.
 - Preview deploy: `vercel` (không `--prod`) — URL preview bị Deployment Protection (SSO), chỉ xem được khi login Vercel.
 
 ## Roadmap
@@ -71,4 +91,5 @@ npm test && npm run build \
   - [x] S3j: module 09 — design-water, design-bottling, design-interview
 - [x] S4: sandbox mode — `#/sandbox`: tự tay điều khiển trạm cấp nước (auto/manual, van, dải LO/HI, tiêm sự cố kẹt rơ-le/bơm chết/kẹt cảm biến/kẹt van)
 - [x] S5: UI refresh theo cảm hứng os-visualized — design system cream/terracotta, header chung (nav/lang/theme), lesson 3 cột (sidebar TOC + stage isometric động + step rail/goals), floating stepper bar, landing/map/sandbox mới, mobile drawer + reduced-motion, favicon mới, test parity i18n UI
+- [x] Audit hardening: siết CSP (`style-src 'self'` không `unsafe-inline'`, parity meta/header, COOP/CORP), pin GitHub Actions theo SHA, validate progress theo lesson ID, `rich()` stack-balanced, sửa contrast WCAG ≥ 4.5:1, drawer mobile (Escape/focus trap/inert/restore), SVG icons thay emoji, touch targets coarse pointer, i18n `sb.on/off`, `nextLesson/finish`, mục Phạm vi & nguồn tham khảo
 - [x] CI + deploy pipeline (GitHub Actions + Vercel)

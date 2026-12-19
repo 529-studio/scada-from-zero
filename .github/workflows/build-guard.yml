@@ -16,9 +16,9 @@ jobs:
   guard:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -46,4 +46,4 @@ jobs:
       - name: Security headers configured for Vercel
         run: |
           set -euo pipefail
-          node -e "const c=require('./vercel.json'); const h=c.headers.find(x=>x.source==='/(.*)').headers; const keys=h.map(x=>x.key); for (const k of ['Content-Security-Policy','X-Frame-Options','X-Content-Type-Options']) if(!keys.includes(k)) throw new Error('missing '+k); console.log('OK: vercel.json has CSP + frame + nosniff')"
+          node -e "const fs=require('fs'); const c=require('./vercel.json'); const h=c.headers.find(x=>x.source==='/(.*)').headers; const m=Object.fromEntries(h.map(x=>[x.key,x.value])); for (const k of ['Content-Security-Policy','X-Frame-Options','X-Content-Type-Options','Referrer-Policy','Permissions-Policy','Cross-Origin-Opener-Policy','Cross-Origin-Resource-Policy']) if(!m[k]) throw new Error('missing '+k); const csp=m['Content-Security-Policy']; for (const d of ['default-src \x27self\x27','script-src \x27self\x27','style-src \x27self\x27','object-src \x27none\x27','base-uri \x27none\x27','frame-ancestors \x27none\x27','form-action \x27none\x27','frame-src \x27none\x27','worker-src \x27none\x27']) if(!csp.includes(d)) throw new Error('CSP missing '+d); if(csp.includes('unsafe-inline')) throw new Error('CSP has unsafe-inline'); const html=fs.readFileSync('index.html','utf8'); const meta=html.match(/http-equiv=\x22Content-Security-Policy\x22[\s\S]*?content=\x22([^\x22]+)\x22/); if(!meta||meta[1]!==csp.split('; ').filter(d=>!d.startsWith('frame-ancestors')).join('; ')) throw new Error('index.html meta CSP differs from vercel.json CSP'); if(/style=/.test(fs.readFileSync('dist/index.html','utf8'))) throw new Error('inline style attribute survived into dist/index.html'); console.log('OK: CSP policy parity + strict headers')"
