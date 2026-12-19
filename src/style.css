@@ -658,6 +658,14 @@ code { font: .9em var(--mono); background: color-mix(in srgb, var(--ink) 7%, tra
 .link-casing.active { stroke: color-mix(in srgb, var(--accent) 26%, var(--link-casing)); }
 .link-casing.wire { stroke-width: 5.5; }
 .link.wire.active { animation: dash-run .85s linear infinite; }
+.link-node {
+  fill: var(--surface);
+  stroke: var(--link);
+  stroke-width: 1.8;
+  paint-order: stroke;
+}
+.link-node.wire { stroke: var(--link-active); }
+.link-node.active { stroke: var(--link-active); }
 .packet { fill: var(--pk-flow); filter: drop-shadow(0 0 4px rgba(207, 123, 87, .5)); }
 .packet.pk-data { fill: var(--pk-data); filter: drop-shadow(0 0 4px rgba(74, 111, 149, .5)); }
 .packet.pk-alarm { fill: var(--pk-alarm); filter: drop-shadow(0 0 5px rgba(212, 72, 59, .65)); }
