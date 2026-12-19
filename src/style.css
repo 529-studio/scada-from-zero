@@ -178,3 +178,16 @@ code { font: .92em ui-monospace, Menlo, monospace; background: color-mix(in srgb
 .bottle.moving { transition: transform .3s linear; }
 
 .lang-btn { position: fixed; top: 58px; right: 64px; z-index: 50; padding: 6px 10px !important; font-size: 14px !important; }
+
+/* ─── S4 sandbox ─── */
+.hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.sb-card { border-style: dashed; }
+.sb-group { margin-top: 14px; }
+.sb-label { display: block; font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.sb-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.sb-row button { padding: 6px 12px; font-size: 14px; box-shadow: 2px 2px 0 var(--ink); }
+.sb-row button.on { background: var(--accent); color: #fff; }
+.sb-row button:disabled { opacity: .45; cursor: not-allowed; }
+.sb-faults button.on { background: var(--bad); color: #fff; }
+.sb-panel input[type='range'] { width: 100%; accent-color: var(--accent); margin-bottom: 8px; }
+.sb-hint { margin-top: 14px; font-size: 13px; color: var(--muted); }

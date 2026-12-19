@@ -21,6 +21,7 @@ src/
 ├─ progress.js        # localStorage progress (validated)
 ├─ engine/
 │  ├─ sim.js          # mô phỏng vật lý thật: tank, pump, valve, PLC scan, conveyor, filler
+│  ├─ sandbox.js      # S4 sandbox: plant tự do (auto/manual, sự cố tiêm được), DOM-free
 │  ├─ scene.js        # SVG isometric renderer + packets
 │  └─ sanitize.js     # strict allowlist sanitizer (XSS defense, testable)
 ├─ course/
@@ -68,5 +69,5 @@ npm test && npm run build \
   - [x] S3h: module 07 — stale-watchdog, redundant-plc, scada-failover
   - [x] S3i: module 08 — purdue, it-ot, stuxnet
   - [x] S3j: module 09 — design-water, design-bottling, design-interview
-- [ ] S4: sandbox mode
+- [x] S4: sandbox mode — `#/sandbox`: tự tay điều khiển trạm cấp nước (auto/manual, van, dải LO/HI, tiêm sự cố kẹt rơ-le/bơm chết/kẹt cảm biến/kẹt van)
 - [x] CI + deploy pipeline (GitHub Actions + Vercel)
