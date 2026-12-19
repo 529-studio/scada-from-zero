@@ -23,6 +23,7 @@ export function makeSandbox(cfg = {}) {
     relayStuck: !!c.relayStuck,
     sensorStuck: !!c.sensorStuck,
     valveStuck: !!c.valveStuck,
+    manualPump: !!c.pumpRunning,
     valveTarget: clamp(c.valve, 0, 100),
   }
   if (sb.hi <= sb.lo + 0.05) sb.hi = Math.min(0.95, sb.lo + 0.05)
@@ -31,7 +32,7 @@ export function makeSandbox(cfg = {}) {
   const T = w.add(tank({ name: 'T101', cap: c.cap, level: clamp(c.level, 0, 1) }))
   const P = w.add(pump({
     name: 'P101', maxFlow: c.pumpMax,
-    running: !!c.pumpRunning && sb.mode === 'manual' && !sb.pumpDead,
+    running: sb.mode === 'manual' && !sb.pumpDead && (sb.relayStuck || sb.manualPump),
   }))
   P.dead = sb.pumpDead
   const V = w.add(valve({ name: 'V102', open: sb.valveTarget, stuck: sb.valveStuck }))
@@ -107,7 +108,7 @@ export function applyControl(world, patch = {}) {
     if (!sb.valveStuck) V.target = sb.valveTarget
   }
   if (patch.pumpOn != null && sb.mode === 'manual')
-    P.running = !!patch.pumpOn && !sb.pumpDead
+    sb.manualPump = !!patch.pumpOn
   if (patch.pumpDead != null) {
     sb.pumpDead = !!patch.pumpDead
     P.dead = sb.pumpDead
@@ -125,6 +126,11 @@ export function applyControl(world, patch = {}) {
     V.dead = sb.valveStuck
     if (!sb.valveStuck) V.target = sb.valveTarget
   }
+  // Output stage invariant: a welded relay holds the pump ON in BOTH modes
+  // (manual OFF cannot stop it); a dead pump always wins. In auto the PLC scan
+  // logic owns the output, so re-run it once for immediate UI consistency.
+  if (sb.mode === 'manual') P.running = !sb.pumpDead && (sb.relayStuck || sb.manualPump)
+  else world.byName('PLC')?.logic()
   return sb
 }
 

@@ -29,6 +29,10 @@ const CUBE = `<svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
   <path d="M12 15.5 20 11l8 4.5M20 20v8" fill="none" stroke="#fff5ed" stroke-width="1.8" stroke-linecap="round" opacity=".85"/>
 </svg>`
 
+const ICON_MENU = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
+const ICON_FLASK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.2L5.6 17.4A2 2 0 0 0 7.3 20.5h9.4a2 2 0 0 0 1.7-3.1L14 9.2V3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.2 15h7.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`
+const ICON_CHECK = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+
 const MOON = `<svg class="ico ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13.5a7 7 0 1 0-6.5 9.2A7.5 7.5 0 0 1 20 13.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`
 const SUN = `<svg class="ico ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`
 
@@ -36,7 +40,7 @@ function headerHtml(route) {
   const T = t()
   const learn = route === 'map' || route === 'lesson'
   return `<header class="app-header">
-    ${route === 'lesson' ? `<button class="tool-btn icon-btn menu-btn" id="menu-btn" aria-label="${esc(T.menuTitle)}" title="${esc(T.menuTitle)}">☰</button>` : ''}
+    ${route === 'lesson' ? `<button class="tool-btn icon-btn menu-btn" id="menu-btn" aria-label="${esc(T.menuTitle)}" title="${esc(T.menuTitle)}" aria-controls="sidebar" aria-expanded="false">${ICON_MENU}</button>` : ''}
     <a class="brand" href="#/">
       ${CUBE}
       <span class="brand__text">
@@ -45,8 +49,8 @@ function headerHtml(route) {
       </span>
     </a>
     <nav class="topnav">
-      <a class="topnav__link${learn ? ' is-active' : ''}" id="map-btn" href="#/map">${esc(T.navLearn)}</a>
-      <a class="topnav__link${route === 'sandbox' ? ' is-active' : ''}" id="nav-sandbox" href="#/sandbox">${esc(T.navSandbox)}</a>
+      <a class="topnav__link${learn ? ' is-active' : ''}" id="map-btn" href="#/map"${learn ? ' aria-current="page"' : ''}>${esc(T.navLearn)}</a>
+      <a class="topnav__link${route === 'sandbox' ? ' is-active' : ''}" id="nav-sandbox" href="#/sandbox"${route === 'sandbox' ? ' aria-current="page"' : ''}>${esc(T.navSandbox)}</a>
     </nav>
     <div class="header__tools">
       <button class="tool-btn" id="lang-btn" title="${esc(T.langTitle)}" aria-label="${esc(T.langTitle)}"></button>
@@ -55,11 +59,47 @@ function headerHtml(route) {
   </header>`
 }
 
+// Mobile TOC drawer: one controller owns aria-expanded, inert background,
+// focus move/restore and the Tab trap; Escape closes it.
+let menuReturnFocus = null
+const menuFocusables = root => [...root.querySelectorAll('a[href],button:not([disabled]),summary,input:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+  .filter(el => el.getClientRects().length > 0)
+
+function setMenuOpen(open) {
+  const layout = $('#lesson-layout')
+  if (!layout) return
+  const isOpen = layout.classList.contains('is-menu-open')
+  if (open === isOpen) return
+  const btn = $('#menu-btn'), side = $('#sidebar')
+  if (open) menuReturnFocus = document.activeElement
+  layout.classList.toggle('is-menu-open', open)
+  btn?.setAttribute('aria-expanded', String(open))
+  for (const sel of ['#lesson-main', '.rail', '#lessonbar']) {
+    const el = $(sel)
+    if (el) el.toggleAttribute('inert', open)
+  }
+  if (open) (side?.querySelector('.sidebar__back') ?? menuFocusables(side)[0])?.focus()
+  else if (menuReturnFocus) { menuReturnFocus.focus?.(); menuReturnFocus = null }
+}
+
+addEventListener('keydown', e => {
+  const layout = document.querySelector('#lesson-layout.is-menu-open')
+  if (!layout) return
+  if (e.key === 'Escape') { e.preventDefault(); setMenuOpen(false); return }
+  if (e.key !== 'Tab') return
+  const side = $('#sidebar')
+  const list = side ? menuFocusables(side) : []
+  if (!list.length) { e.preventDefault(); return }
+  const first = list[0], last = list[list.length - 1], active = document.activeElement
+  if (e.shiftKey && (active === first || !side.contains(active))) { e.preventDefault(); last.focus() }
+  else if (!e.shiftKey && (active === last || !side.contains(active))) { e.preventDefault(); first.focus() }
+})
+
 function wireHeader() {
   const T = t()
   const lang = $('#lang-btn')
   if (lang) {
-    lang.textContent = document.documentElement.dataset.lang === 'en' ? '🇻🇳 VI' : '🇬🇧 EN'
+    lang.textContent = document.documentElement.dataset.lang === 'en' ? 'VI' : 'EN'
     lang.onclick = () => {
       const next = document.documentElement.dataset.lang === 'en' ? 'vi' : 'en'
       setLang(next)
@@ -78,8 +118,15 @@ function wireHeader() {
   }
   const menu = $('#menu-btn')
   if (menu) {
-    menu.onclick = () => $('#lesson-layout')?.classList.toggle('is-menu-open')
+    menu.onclick = () => setMenuOpen(!$('#lesson-layout')?.classList.contains('is-menu-open'))
   }
+}
+
+// CSP has no 'unsafe-inline' for styles: progress rings/bars get their dynamic
+// values through CSSOM (allowed) instead of inline style="" attributes.
+function applyDynamicStyles() {
+  for (const el of app.querySelectorAll('.ring[data-p]')) el.style.setProperty('--p', el.dataset.p)
+  for (const el of app.querySelectorAll('.bar > i[data-w]')) el.style.width = `${el.dataset.w}%`
 }
 
 // ─── boot ────────────────────────────────────────────────────────────────────
@@ -231,12 +278,21 @@ function renderLanding() {
           </div>
           <div class="hero2__art">${HERO_ART}</div>
         </div>
+        <section class="scope" aria-labelledby="scope-title">
+          <h2 id="scope-title">${esc(T.scope.title)}</h2>
+          <p>${esc(T.scope.body)}</p>
+          <p class="scope__refs">${esc(T.scope.list)}</p>
+          <p class="scope__note">${esc(T.scope.disclaimer)}</p>
+        </section>
       </div>
     </div>`
   wireHeader()
   $('#start').onclick = () => {
-    const first = modules.flatMap(m => m.lessons).find(l => l.ready)
-    go(first ? `#/lesson/${first.id}` : '#/map')
+    let last = null
+    try { last = JSON.parse(localStorage.getItem('sc:last')) } catch {}
+    const target = (typeof last === 'string' && findLesson(last)?.ready ? findLesson(last)
+      : null) ?? modules.flatMap(m => m.lessons).find(l => l.ready)
+    go(target ? `#/lesson/${target.id}` : '#/map')
   }
   $('#open-sandbox').onclick = () => go('#/sandbox')
 }
@@ -246,7 +302,7 @@ function renderMap() {
   const T = t()
   const readyTotal = modules.reduce((a, m) => a + m.lessons.filter(l => l.ready).length, 0)
   const doneTotal = progress.totalPct()
-  const pct = readyTotal ? Math.round((doneTotal / readyTotal) * 100) : 0
+  const pct = readyTotal ? Math.min(100, Math.round((doneTotal / readyTotal) * 100)) : 0
   app.innerHTML = `
     <div class="shell">
       ${headerHtml('map')}
@@ -259,7 +315,7 @@ function renderMap() {
               <p class="map-sub">${esc(T.mapSub(modules.length, readyTotal))}</p>
             </div>
             <div class="map-progress">
-              <div class="ring" style="--p:${pct}"><span>${pct}%</span></div>
+              <div class="ring" data-p="${pct}"><span>${pct}%</span></div>
               <div>
                 <div class="k">${esc(T.courseProgress)}</div>
                 <div class="v">${doneTotal} / ${readyTotal} ${esc(T.lessonsWord)}</div>
@@ -276,7 +332,7 @@ function renderMap() {
                     <h2>${esc(m.title)}</h2>
                     <div class="mod__meta">${m.lessons.filter(l => l.ready).length} ${esc(T.lessonsWord)}</div>
                   </div>
-                  <div class="ring" style="--p:${mp}"><span>${mp}%</span></div>
+                  <div class="ring" data-p="${mp}"><span>${mp}%</span></div>
                 </div>
                 <ul class="mod__lessons">
                   ${m.lessons.map((l, i) => l.ready
@@ -294,7 +350,7 @@ function renderMap() {
             }).join('')}
             <div class="mod mod--sandbox" id="sandbox-link" role="button" tabindex="0" aria-label="${esc(T.sb.title)}">
               <div class="mod__head">
-                <div class="mod__num">🧪</div>
+                <div class="mod__num">${ICON_FLASK}</div>
                 <div class="mod__titles">
                   <h2>${esc(T.sb.title)}</h2>
                   <div class="mod__meta">${esc(T.sb.mapDesc)}</div>
@@ -306,6 +362,7 @@ function renderMap() {
         </div>
       </div>
     </div>`
+  applyDynamicStyles()
   wireHeader()
   $('#sandbox-link').onclick = () => go('#/sandbox')
   $('#sandbox-link').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go('#/sandbox') } }
@@ -339,7 +396,7 @@ function renderLesson(id) {
 
   const readyTotal = modules.reduce((a, m) => a + m.lessons.filter(l => l.ready).length, 0)
   const doneTotal = progress.totalPct()
-  const coursePct = readyTotal ? Math.round((doneTotal / readyTotal) * 100) : 0
+  const coursePct = readyTotal ? Math.min(100, Math.round((doneTotal / readyTotal) * 100)) : 0
 
   const toc = modules.map(m => {
     const mp = progress.modulePct(m)
@@ -381,7 +438,7 @@ function renderLesson(id) {
                 <span>${esc(T.courseProgress)}</span>
                 <b id="sidebar-pct">${coursePct}%</b>
               </div>
-              <div class="bar"><i id="sidebar-bar" style="width:${coursePct}%"></i></div>
+              <div class="bar"><i id="sidebar-bar" data-w="${coursePct}"></i></div>
               <div class="progress-card__sub" id="sidebar-count">${doneTotal}/${readyTotal} ${esc(T.lessonsWord)}</div>
             </div>
           </div>
@@ -413,7 +470,7 @@ function renderLesson(id) {
         </main>
 
         <aside class="rail">
-          <section class="step-card" id="step-card">
+          <section class="step-card" id="step-card" role="tabpanel" aria-labelledby="step-tab-0">
             <div class="step-card__head">
               <span class="step-count" id="pos"></span>
               <span class="chapter-tag" id="chap"></span>
@@ -446,8 +503,9 @@ function renderLesson(id) {
       </div>
     </div>`
 
+  applyDynamicStyles()
   wireHeader()
-  $('#scrim').onclick = () => $('#lesson-layout')?.classList.remove('is-menu-open')
+  $('#scrim').onclick = () => setMenuOpen(false)
 
   let lesson, scene, world, raf, running = true, lastT = 0
   let stepIdx = 0
@@ -471,12 +529,22 @@ function renderLesson(id) {
   function renderStepper() {
     const el = $('#stepper')
     el.innerHTML = lesson.steps.map((S, i) =>
-      `<button class="step-pill chapter-${esc(S.chapter)}" data-step="${i}" role="tab" aria-selected="false" title="${esc(S.title)}">
+      `<button class="step-pill chapter-${esc(S.chapter)}" data-step="${i}" id="step-tab-${i}" role="tab" aria-selected="false" aria-controls="step-card" tabindex="-1" title="${esc(S.title)}">
         <span class="step-pill__num">${i + 1}</span>
         <span class="step-pill__short">${esc(S.short ?? '')}</span>
       </button>`).join('')
     for (const btn of el.querySelectorAll('[data-step]'))
       btn.onclick = () => applyStep(+btn.dataset.step)
+    el.onkeydown = e => {
+      const keys = { ArrowRight: 1, ArrowLeft: -1, Home: -Infinity, End: Infinity }
+      if (!(e.key in keys)) return
+      e.preventDefault()
+      const n = lesson.steps.length
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? n - 1
+        : (stepIdx + keys[e.key] + n) % n
+      applyStep(next)
+      app.querySelector(`#step-tab-${next}`)?.focus()
+    }
   }
 
   function loop(ts = 0) {
@@ -528,12 +596,18 @@ function renderLesson(id) {
       `<li class="${i + 1 >= g.step ? 'done' : ''}">${rich(g.text)}</li>`).join('')
     $('#pos').textContent = `${T.step} ${i + 1} ${T.of} ${lesson.steps.length}`
     $('#prev').disabled = i === 0
-    $('#next').textContent = i === lesson.steps.length - 1 ? '✓' : T.nextStep
+    const nextBtn = $('#next')
+    const lastStep = i === lesson.steps.length - 1
+    nextBtn.innerHTML = lastStep
+      ? `${ICON_CHECK}<span>${esc(nextLesson(id)?.ready ? T.nextLesson : T.finish)}</span>`
+      : esc(T.nextStep)
+    $('#step-card')?.setAttribute('aria-labelledby', `step-tab-${i}`)
 
     for (const btn of app.querySelectorAll('#stepper [data-step]')) {
       const on = +btn.dataset.step === i
       btn.classList.toggle('is-active', on)
       btn.setAttribute('aria-selected', on ? 'true' : 'false')
+      btn.tabIndex = on ? 0 : -1
     }
     const activePill = app.querySelector('#stepper .step-pill.is-active')
     const strip = $('#stepper')
@@ -551,12 +625,13 @@ function renderLesson(id) {
     world = (S.world ?? lesson.makeWorld)()
     S.run?.(world)
     progress.set(id, i)
+    try { localStorage.setItem('sc:last', JSON.stringify(id)) } catch {}
     lastMetricsKey = ''
     lastMetricsJson = ''
     const metrics = $('#metrics')
     if (metrics) metrics.innerHTML = ''
 
-    const pct = readyTotal ? Math.round((progress.totalPct() / readyTotal) * 100) : 0
+    const pct = readyTotal ? Math.min(100, Math.round((progress.totalPct() / readyTotal) * 100)) : 0
     const sp = $('#sidebar-pct'), sb = $('#sidebar-bar'), sc = $('#sidebar-count')
     if (sp) sp.textContent = `${pct}%`
     if (sb) sb.style.width = `${pct}%`
@@ -592,6 +667,7 @@ function renderLesson(id) {
   const cleanup = () => {
     running = false
     cancelAnimationFrame(raf)
+    scene?.destroy?.()
     renderLesson._gen = null
   }
   renderLesson._cleanup = cleanup
@@ -626,13 +702,13 @@ function renderSandbox() {
               <button id="sb-pump" class="sb-toggle" aria-pressed="false"></button>
             </div>
             <div class="sb-group">
-              <label class="sb-label" for="sb-valve">${esc(T.sb.valve)} <span id="sb-valve-v"></span></label>
+              <label class="sb-label" for="sb-valve">${esc(T.sb.valve)} <span id="sb-valve-v" aria-live="polite"></span></label>
               <input type="range" id="sb-valve" min="0" max="100" step="5">
             </div>
             <div class="sb-group">
-              <label class="sb-label" for="sb-lo">${esc(T.sb.lo)} <span id="sb-lo-v"></span></label>
+              <label class="sb-label" for="sb-lo">${esc(T.sb.lo)} <span id="sb-lo-v" aria-live="polite"></span></label>
               <input type="range" id="sb-lo" min="5" max="90" step="5">
-              <label class="sb-label" for="sb-hi">${esc(T.sb.hi)} <span id="sb-hi-v"></span></label>
+              <label class="sb-label" for="sb-hi">${esc(T.sb.hi)} <span id="sb-hi-v" aria-live="polite"></span></label>
               <input type="range" id="sb-hi" min="10" max="95" step="5">
             </div>
             <div class="sb-group">
@@ -690,7 +766,7 @@ function renderSandbox() {
     if (sb.mode === 'manual') { mM.classList.add('on'); mM.setAttribute('aria-pressed', 'true') }
     else { mM.classList.remove('on'); mM.setAttribute('aria-pressed', 'false') }
     const pumpBtn = $('#sb-pump')
-    pumpBtn.textContent = `${T.sb.pump}: ${P.running ? 'ON' : 'OFF'}`
+    pumpBtn.textContent = `${T.sb.pump}: ${P.running ? T.sb.on : T.sb.off}`
     pumpBtn.classList.toggle('on', P.running)
     pumpBtn.setAttribute('aria-pressed', P.running ? 'true' : 'false')
     pumpBtn.disabled = sb.mode !== 'manual' || sb.pumpDead
@@ -767,6 +843,7 @@ function renderSandbox() {
   const cleanup = () => {
     running = false
     cancelAnimationFrame(raf)
+    scene.destroy()
   }
   renderSandbox._cleanup = cleanup
 }

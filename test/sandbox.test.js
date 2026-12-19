@@ -128,6 +128,23 @@ test('sandbox faults: dead pump cannot be started; stuck relay forces pump ON in
   }
 })
 
+test('sandbox faults: stuck relay holds the pump ON in manual too; dead pump still wins', () => {
+  const w = makeSandbox({ mode: 'manual', level: 0.2, valve: 0, relayStuck: true })
+  assert.equal(w.byName('P101').running, true, 'welded relay starts pump even in manual')
+  applyControl(w, { pumpOn: false })
+  assert.equal(w.byName('P101').running, true, 'manual OFF cannot stop a welded relay')
+  applyControl(w, { pumpOn: true })
+  applyControl(w, { relayStuck: false })
+  assert.equal(w.byName('P101').running, true, 'manual ON command is remembered')
+  applyControl(w, { pumpOn: false })
+  assert.equal(w.byName('P101').running, false, 'cleared fault + manual OFF stops pump')
+  // dead pump beats stuck relay in both modes
+  applyControl(w, { relayStuck: true, pumpDead: true })
+  assert.equal(w.byName('P101').running, false, 'dead pump cannot run even with welded relay')
+  applyControl(w, { mode: 'auto', relayStuck: true, pumpDead: true })
+  assert.equal(w.byName('P101').running, false)
+})
+
 test('sandbox applyControl: clamps ranges, keeps LO/HI gap, valve stuck ignores changes until cleared', () => {
   const w = makeSandbox({ mode: 'manual', valve: 80, valveStuck: true, level: 0.5 })
   applyControl(w, { valve: 0 })

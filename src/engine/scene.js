@@ -38,7 +38,10 @@ function routeIso(a, b) {
 export class Scene {
   constructor(container) {
     this.uid = `sc${++sceneSeq}`
-    this.reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    this._mql = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-reduced-motion: reduce)') : null
+    this.reduced = !!this._mql?.matches
+    this._onMotion = e => { this.reduced = e.matches }
+    this._mql?.addEventListener?.('change', this._onMotion)
     this.root = svgEl('svg', {
       viewBox: '-520 -340 1060 690', class: 'scene',
       preserveAspectRatio: 'xMidYMid meet', role: 'img', 'aria-hidden': 'true',
@@ -161,11 +164,17 @@ export class Scene {
     }
   }
 
+  destroy() {
+    this._mql?.removeEventListener?.('change', this._onMotion)
+    this.flows = []
+    this.entities.clear()
+    this.links.clear()
+  }
+
   mount(s) {
-    const g = svgEl('g', {
-      class: `ent ent-${s.type}`,
-      style: `--i:${Math.min(7, this.entities.size)}`,
-    }, this.entityLayer)
+    const g = svgEl('g', { class: `ent ent-${s.type}` }, this.entityLayer)
+    // CSSOM assignment keeps CSP free of style-src 'unsafe-inline'
+    g.style.setProperty('--i', String(Math.min(7, this.entities.size)))
     const center = iso(s.gx ?? 0, s.gy ?? 0)
     g.setAttribute('transform', `translate(${center.x},${center.y})`)
     const rx = s.type === 'conveyor' ? 72 : s.type === 'tank' ? 40 : 34
