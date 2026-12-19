@@ -70,4 +70,5 @@ npm test && npm run build \
   - [x] S3i: module 08 — purdue, it-ot, stuxnet
   - [x] S3j: module 09 — design-water, design-bottling, design-interview
 - [x] S4: sandbox mode — `#/sandbox`: tự tay điều khiển trạm cấp nước (auto/manual, van, dải LO/HI, tiêm sự cố kẹt rơ-le/bơm chết/kẹt cảm biến/kẹt van)
+- [x] S5: UI refresh theo cảm hứng os-visualized — design system cream/terracotta, header chung (nav/lang/theme), lesson 3 cột (sidebar TOC + stage isometric động + step rail/goals), floating stepper bar, landing/map/sandbox mới, mobile drawer + reduced-motion, favicon mới, test parity i18n UI
 - [x] CI + deploy pipeline (GitHub Actions + Vercel)
