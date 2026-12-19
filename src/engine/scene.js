@@ -21,6 +21,20 @@ export function iso(x, y, z = 0) {
   }
 }
 
+// Route a link as an L-shaped run along the two isometric grid axes. Bends are
+// right angles in plant space (screen ±30°) instead of arbitrary bezier arcs.
+function routeIso(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y
+  const gu = (dx / 46 + dy / 26) / 2
+  const gv = (dy / 26 - dx / 46) / 2
+  if (Math.abs(gu) < 0.001 || Math.abs(gv) < 0.001)
+    return { d: `M ${a.x} ${a.y} L ${b.x} ${b.y}`, bend: null }
+  const p = Math.abs(gu) >= Math.abs(gv)
+    ? { x: a.x + 46 * gu, y: a.y + 26 * gu }
+    : { x: a.x - 46 * gv, y: a.y + 26 * gv }
+  return { d: `M ${a.x} ${a.y} L ${p.x} ${p.y} L ${b.x} ${b.y}`, bend: p }
+}
+
 export class Scene {
   constructor(container) {
     this.uid = `sc${++sceneSeq}`
@@ -108,7 +122,7 @@ export class Scene {
       this.links.get(key).spec = l
     }
     for (const [key, l] of this.links) if (!seenL.has(key)) {
-      l.el.remove(); l.casing?.remove(); this.links.delete(key)
+      l.el.remove(); l.casing?.remove(); l.node?.remove(); this.links.delete(key)
     }
   }
 
@@ -120,21 +134,30 @@ export class Scene {
   mountLink(l) {
     const casing = svgEl('path', { class: `link-casing ${l.kind || 'pipe'}` }, this.linksLayer)
     const el = svgEl('path', { class: `link ${l.kind || 'pipe'}` }, this.linksLayer)
-    return { el, casing, spec: l }
+    const node = svgEl('rect', { class: 'link-node', width: 10, height: 10, rx: 2.5, hidden: '' }, this.linksLayer)
+    return { el, casing, node, spec: l }
   }
 
   updateLinks() {
     for (const [, l] of this.links) {
       const a = this.pos(l.spec.from), b = this.pos(l.spec.to)
-      const dx = b.x - a.x, dy = b.y - a.y
-      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - Math.min(34, 18 + Math.hypot(dx, dy) * 0.05)
-      const d = `M ${a.x} ${a.y} Q ${mx} ${my} ${b.x} ${b.y}`
+      const { d, bend } = routeIso(a, b)
       l.el.setAttribute('d', d)
       l.casing?.setAttribute('d', d)
       const kind = l.spec.kind || 'pipe'
       const active = l.spec.active ? ' active' : ''
       l.el.setAttribute('class', `link ${kind}${active}`)
       l.casing?.setAttribute('class', `link-casing ${kind}${active}`)
+      if (l.node) {
+        if (bend) {
+          l.node.removeAttribute('hidden')
+          l.node.setAttribute('x', bend.x - 5)
+          l.node.setAttribute('y', bend.y - 5)
+          l.node.setAttribute('class', `link-node ${kind}${active}`)
+        } else {
+          l.node.setAttribute('hidden', '')
+        }
+      }
     }
   }
 
