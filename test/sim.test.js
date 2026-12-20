@@ -105,6 +105,11 @@ test('progress.load rejects non-integer / negative steps', async () => {
   assert.equal(p.get('scan-cycle'), 2, 'set() floors floats')
   assert.ok(Number.isInteger(p.get('scan-cycle')))
   assert.equal(p.totalPct(), 2)
+  // step 0 still marks the lesson as seen (first step reached)
+  p.set('pid', 0)
+  assert.equal(p.get('pid'), 0)
+  assert.equal(p.done('pid'), true, 'first step counts as seen')
+  assert.equal(p.totalPct(), 3)
   delete globalThis.localStorage   // cleanup — don't leak the mock into other tests
 })
 

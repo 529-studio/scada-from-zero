@@ -26,15 +26,16 @@ export const progress = {
     if (!Number.isFinite(step) || step < 0) return
     if (!(id in state) || step > state[id]) { state[id] = step; save() }
   },
-  // a lesson counts as seen once at least its first step was reached
-  done: id => progress.get(id) > 0,
+  // A lesson counts as seen once its first step was reached. Step 0 is a
+  // legitimate value, so presence of the key (not get() > 0) is the signal.
+  done: id => VALID.has(id) && Object.prototype.hasOwnProperty.call(state, id),
   modulePct: mod => {
     const ready = mod.lessons.filter(l => l.ready)
     if (!ready.length) return 0
-    const seen = ready.filter(l => progress.get(l.id) > 0).length
+    const seen = ready.filter(l => progress.done(l.id)).length
     return Math.round((seen / ready.length) * 100)
   },
-  totalPct: () => [...VALID].filter(id => progress.get(id) > 0).length,
+  totalPct: () => [...VALID].filter(id => progress.done(id)).length,
 }
 
 function save() {
