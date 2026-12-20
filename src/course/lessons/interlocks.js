@@ -3,6 +3,7 @@
 // ngắt ở HH float 90% → không tràn. Sau trip: phải reset tay + điều kiện hết
 // mới chạy lại. Mọi số liệu đo trực tiếp từ mô phỏng — không hardcode.
 import { World, tank, pump, valve, resetIds, uid } from '../../engine/sim.js'
+import { isEn, pick } from '../lang.js'
 
 const pumpLine = ({ tankName = 'T101', pumpName = 'P101' } = {}) => ({
   kind: 'line', id: uid(), name: 'supply',
@@ -112,10 +113,10 @@ const sceneOf = () => ({
 
 const METRIC = {
   level: w => { const t = w.byName('T101'); return { k: 'level', v: `${Math.round(t.level * 100)}%`, cls: t.level >= 0.98 ? 'bad' : '' } },
-  relay: w => { const r = w.byName('K1'); const v = r.tripped ? 'Đã ngắt · chờ reset' : (r.estop ? 'E-stop' : 'Đóng'); return { k: 'relay', v, cls: r.tripped ? 'bad' : 'good' } },
-  stuck: w => { const r = w.byName('K1'); return { k: 'stuck', v: r.plcStuck ? 'Kẹt ON' : 'OK', cls: r.plcStuck ? 'bad' : 'good' } },
+  relay: w => { const r = w.byName('K1'); const v = r.tripped ? pick('Đã ngắt · chờ reset', 'Tripped · awaiting reset') : (r.estop ? 'E-stop' : pick('Đóng', 'Closed')); return { k: 'relay', v, cls: r.tripped ? 'bad' : 'good' } },
+  stuck: w => { const r = w.byName('K1'); return { k: 'stuck', v: r.plcStuck ? pick('Kẹt ON', 'Stuck ON') : 'OK', cls: r.plcStuck ? 'bad' : 'good' } },
   spill: w => { const s = w.byName('SPILL'); return { k: 'spill', v: `${s.spilled.toFixed(0)} L`, cls: s.spilled > 0.5 ? 'bad' : '' } },
-  peak: w => { const r = w.byName('K1'); return { k: 'peak', v: r.tripAt ? `${Math.round(r.hh)}% (ngắt)` : '—' } },
+  peak: w => { const r = w.byName('K1'); return { k: 'peak', v: r.tripAt ? (isEn() ? `${Math.round(r.hh)}% (tripped)` : `${Math.round(r.hh)}% (ngắt)`) : '—' } },
 }
 
 export default {
@@ -190,4 +191,58 @@ export default {
       metrics: w => [METRIC.level(w), METRIC.relay(w), METRIC.stuck(w), METRIC.spill(w)],
     },
   ],
+  en: {
+    goals: [
+      'Software logic stuck = tank overflow; a hard interlock trips independently of the PLC',
+      'After a trip you need a manual reset and the condition cleared — no automatic restart',
+      'Pitfalls: bypassing an interlock during maintenance, or resetting while the condition is still present',
+    ],
+    steps: [
+      {
+        short: 'Normal PLC control',
+        title: 'The PLC keeps level in range — until its output sticks',
+        body: [
+          'This supply line has a 2.0 L/s pump and a 25% drain valve (0.125 L/s): while the pump runs, level rises <b>1.9%/s</b>. In this step the pump runs continuously — everything still looks "normal" while someone is watching.',
+          'But remember the number <b>1.9%/s</b>: less than 55 seconds is enough to climb 100 percentage points from an empty tank to overflow. Every scenario that follows relies on this rate — and all of them assume that at some point <i>no one</i> is watching.',
+        ],
+        callout: { text: '<b>An interlock is not "ordinary logic"</b>: it is the last layer of defence and must work even when ordinary logic dies.' },
+      },
+      {
+        short: 'Output stuck ON',
+        title: 'Output relay stuck ON: logic still says "off" but the pump keeps running',
+        body: [
+          'The PLC output relay is stuck closed (<span class="term">welded contact</span>): the software writes <code>running = false</code> every scan, but current still flows. The pump runs uncontrolled: level climbs at 1.9%/s from 90% and hits the top at <b>100%</b> at <b>~5.3 s</b>.',
+          'There is no other layer: the software did its job, but it <b>can only speak</b> through the relay that is stuck. The <b>Spill</b> metric counts real volume: once full, the pump\'s full 2.0 L/s pours onto the floor — by second 60 that is <b>~110 L</b>. Software logic, however correct, cannot cut the power by itself.',
+        ],
+        callout: { text: '<b>Software cannot switch off stuck hardware</b>. The last layer of defence must be a physical device that cuts power, independent of the PLC.' },
+      },
+      {
+        short: 'Hard interlock',
+        title: 'Hardwired 90% HH float in series with the contactor: even a stuck PLC gets cut off',
+        body: [
+          'Add a <b>mechanical float switch</b> at 90% — a switch wired directly into the pump contactor circuit, <i>not through the PLC</i>. Same stuck-ON scenario: level passes 90% at <b>second 1.6</b> (from 87%, 1.9%/s) → safety relay K1 <b>trips immediately</b> (metric <b>Relay</b> = Tripped). The pump stops within one physical cycle, independent of software.',
+          'Level stops at <b>~90%</b>, short of the top — metric <b>Spill</b> = 0 L. This is the principle of an <span class="term">independent protection layer</span>: the protective layer must be independent of the layer it protects, both in equipment and in signal path.',
+        ],
+        callout: { text: '<b>A hard interlock cuts power, not logic</b>. The PLC can stick, code can be wrong, the network can break — the float only cares about the water level.' },
+      },
+      {
+        short: 'E-stop + reset',
+        title: 'E-stop cuts instantly; after a trip you need a manual reset and the condition cleared',
+        body: [
+          'The <span class="term">E-stop</span> button is pressed at second 5: the pump stops <b>in that very tick</b> — no waiting for a scan, no going through logic (metric <b>Relay</b> = E-stop). This is the mandatory behaviour of a safety circuit: <span class="term">de-energize-to-trip</span>, loss of signal = loss of pump power.',
+          'The relay is latched: after the E-stop at second 5 (level ~62%), the pump <b>does not restart by itself</b> even though level slowly drops to ~61% by second 20. Only when the operator presses <b>RESET</b> at 20 s and the condition has cleared (level below threshold) does the relay close again — the pump runs again and level climbs from 61%. Auto-restart after a safety event is a fatal bug: anyone standing on the line would never expect the machine to come back to life.',
+        ],
+        callout: { text: '<b>Latched trip + manual reset + condition cleared</b> — three conditions at once. Miss one and the machine either restarts by itself or refuses to start.' },
+      },
+      {
+        short: 'Bypass / wrong reset',
+        title: 'Pitfalls: bypassing an interlock during maintenance — or resetting while the condition is still present',
+        body: [
+          'Two very real scenarios. First: a maintenance technician <i>bypasses</i> the float switch "to make testing easier" and forgets to remove it — now the system is exactly step 2: stuck ON, spill, nothing left to stop it. Second: the relay is not latched (auto-reset): it trips at 90%, level drops to 89.8% and the pump <b>restarts by itself</b> — cycling on and off around the threshold (chattering) and never letting anyone fix the root cause.',
+          'The <b>Relay</b> metric in this step stays stuck at "Tripped · waiting for reset" forever if nobody comes to reset it — the very "annoyance" of having to reset manually is what forces someone to <i>look back</i> at why it tripped. A bypass is not a fix — it is erasing the warning light.',
+        ],
+        callout: { text: '<b>Bypasses must be time-limited, permitted and have a removal reminder</b>. An interlock bypassed indefinitely = an interlock that does not exist. Reset is only allowed once the condition has cleared.' },
+      },
+    ],
+  },
 }

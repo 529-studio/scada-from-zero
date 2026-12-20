@@ -226,4 +226,58 @@ export default {
       metrics: w => [METRIC.level(w), METRIC.display(w), METRIC.staleness(w), METRIC.quality(w), METRIC.pump(w), METRIC.spill(w)],
     },
   ],
+  en: {
+    goals: [
+      'Dead link: SCADA keeps displaying the old value — it looks real',
+      'Watchdog: data age past timeout → tag Bad → fail-safe cuts the pump',
+      'Pitfall: heartbeat keeps data age fresh while the sensor is already dead',
+    ],
+    steps: [
+      {
+        short: 'Healthy polling',
+        title: 'A live screen: displayed value tracks real level, data age under 1 second',
+        body: [
+          'The RTU scans the sensor 10 times/s, publishes when the value changes by more than 1% and sends a heartbeat every 1 s; SCADA polls every 200 ms and controls the pump via 40–80% hysteresis. The screen is always truly <b>under 1 second</b> behind — metric <b>Data age</b> never exceeds the heartbeat.',
+          'The pump runs from the start, level rises <b>1.9%/s</b>, reaches the 80% upper bound at <b>~18 s</b>, and then hysteresis stops the pump — the closed loop works correctly on fresh data. This is the "normal" state that every scenario below will break silently.',
+        ],
+        callout: { text: '<b>The screen does not show "now" — it shows the latest copy</b>. The only question worth asking: how old is that copy?' },
+      },
+      {
+        short: 'Dead link',
+        title: 'Link dies at second 10: screen freezes at 65% — pump runs forever',
+        body: [
+          'The cable breaks at second 10 (real level ~67%, screen 65%): the RTU goes completely silent. SCADA has no idea — it keeps displaying <b>65%</b> forever (metric <b>Display value</b> frozen), sitting "safely" inside the 40–80% band → hysteresis keeps the pump <b>ON</b>.',
+          'The real level keeps rising <b>1.9%/s</b>: hits the top at <b>~28 s</b>, then spills — metric <b>Spill</b> about <b>65 L</b> by second 60. Data age climbs to infinity but nobody measures it: <b>the screen looks normal at the exact moment it is completely wrong</b>.',
+        ],
+        callout: { text: '<b>Old data does not turn grey by itself</b>. Without a mechanism that attaches quality to the value, the last value looks real forever.' },
+      },
+      {
+        short: 'Watchdog',
+        title: 'Watchdog 3 s: data age exceeds threshold → tag Bad → pump cut (fail-safe)',
+        body: [
+          'Same dead link at 10 s — but SCADA now measures <b>data age</b>: more than <b>3 s</b> without a new message, the tag turns <b>Bad (stale)</b> (metric <b>Quality</b>) and the fail-safe action is to <b>cut the pump</b>. That happens at <b>~12.8 s</b>, when level is only <b>~71%</b> — still 29 points below the top.',
+          'Level stops rising and slowly drains back into range — <b>Spill = 0 L</b>. The incident goes from "65 L spilled" to "a dead link that needs fixing". The principle: <b>a value without a timestamp is not trustworthy; with a timestamp, someone must check it</b>.',
+        ],
+        callout: { text: '<b>The watchdog belongs where data is used, not where it is produced</b>. The RTU thinking it is sending is one thing; whether SCADA receives it is what must be measured.' },
+      },
+      {
+        short: 'Timeout too long',
+        title: 'Pitfall: 30 s watchdog — right idea, wrong parameter: top at 28 s, tag Bad at 40 s',
+        body: [
+          'A watchdog but with a <b>30 s</b> timeout: the tag only turns Bad at <b>~40 s</b> — level hit the top at <b>~28 s</b> and spilled before that. Metric <b>Spill</b> is about <b>23 L</b> when the pump is finally cut — not zero, just less.',
+          'A watchdog whose timeout is longer than the process\'s "time to harm" (here ~18 s from the frozen level to the top) is practically <b>no watchdog</b> — just a little extra delay before disaster. The timeout must come from process dynamics: worst-case rate × safety margin, not "30 seconds to be safe".',
+        ],
+        callout: { text: '<b>Timeout is a safety parameter, not a network parameter</b>. Ask: if data goes silent for how long, does the process enter the danger zone? Set it shorter than that number.' },
+      },
+      {
+        short: 'Dead sensor',
+        title: 'Final pitfall: heartbeat keeps "fresh age" — the link watchdog is blind to a dead sensor',
+        body: [
+          'The link is healthy, the RTU still sends a heartbeat every 1 s — but the <b>level sensor dies</b> at second 10 at ~67% (metric <b>Display value</b> freezes). SCADA receives messages regularly → data age always < 1 s → <b>the 3 s watchdog never fires</b>.',
+          'The pump stays ON forever, level hits the top at <b>~28 s</b>, spills <b>~65 L</b> — exactly like the dead-link lesson, but this time every communication check is green. The lesson: <b>a watchdog proves the pipe is alive, not that the water in the pipe is real</b>. You also need: source-side quality (sensor self-diagnostics), plausibility checks (level cannot rise 30% in 1 s), and cross-checking two independent sensors.',
+        ],
+        callout: { text: '<b>Fresh ≠ correct</b>. A communication watchdog catches a broken link; a value frozen in the middle of a data stream must be caught by plausibility and source-side quality.' },
+      },
+    ],
+  },
 }

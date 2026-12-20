@@ -166,4 +166,49 @@ export default {
       scene: sceneOf, metrics: w => [METRIC.level(w), METRIC.pump(w), METRIC.downtime(w)],
     },
   ],
+  en: {
+    goals: [
+      'IT: "patch + reboot is no big deal" — OT: "restart = a lost batch"',
+      'An IT task on the PLC CPU: measurable scan drift → a slower control loop',
+      'Pitfall: forcing an IT policy onto OT devices without testing on an offline test-bench',
+    ],
+    steps: [
+      {
+        short: 'Two worlds',
+        title: 'One plant, two different "physics": servers can restart, a line cannot',
+        body: [
+          'The water station runs hysteresis 40–80%: pump fills, valve drains, PLC scans every 100 ms. On the IT side of the wall, this is just "a service": a 30-second restart and you are done, 99.9% uptime is enough, roll back if something breaks. On the OT side, <b>a PLC restart = 8 seconds with nobody controlling the pump</b>, a running pharma batch is scrapped, a fermentation batch is a total loss.',
+          'This lesson measures that mindset gap precisely: the same "good security policy" (virus scan, patch, periodic reboot) applied to an OT device changes scan time and the output <i>how</i> — in numbers, not feelings.',
+        ],
+        callout: { text: '<b>IT measures by CIA (confidentiality, integrity, availability); OT measures by AIC — availability first</b>. Same letters, different order = every decision is different.' },
+      },
+      {
+        short: 'AV scan',
+        title: 'An IT task on the same CPU: the 100 ms scan swells to 400 ms — a measurably slower control loop',
+        body: [
+          'IT policy: "every machine must have antivirus". An AV scan runs on the PLC\'s own CPU at second 10 (level ~45%, pump filling) for <b>5 seconds</b>: metric <b>Scan time</b> swells <b>100 → 400 ms</b> — the control logic runs at 1/4 speed. The level drifts freely during that window, responding to changes 4 times more slowly.',
+          'No overflow in this gentle scenario — but remember the number: <b>a seemingly harmless task on the control CPU slows the closed loop measurably</b>. On a fast process (bottling 200 bottles/minute, a robot arm), being 4 times slower for 5 s means a scrapped batch. The principle: <b>the control CPU only does control work</b>.',
+        ],
+        callout: { text: '<b>"It\'s only a virus scan" does not exist on a PLC</b>. Any task sharing the CPU with the control loop is a control task — it must go through an impact assessment.' },
+      },
+      {
+        short: 'The right way',
+        title: 'Patching the OT way: test-bench, maintenance window, rollback — not "this machine auto-updates"',
+        body: [
+          'Same update, OT process: (1) run it on a <span class="term">test-bench</span> — a copy of the system, measure scan time before and after: only if unchanged do you move to step (2); (2) <span class="term">maintenance window</span> — a planned line stop, someone watching, a rollback plan ready; (3) roll out to production one device at a time, never in bulk.',
+          'In this step the task runs <i>during the maintenance window</i> — pump deliberately OFF, tank at a safe level: the scan still swells to 400 ms for 5 seconds, but <b>nothing is running that could be harmed</b> (metric <b>Spilled</b> = 0). Same technique, different timing = different result. That is "operating like maintenance, not like an app update".',
+        ],
+        callout: { text: '<b>Three questions before touching an OT device</b>: what is it running right now? if it hangs, what is the damage? can we roll back? Miss one and you are not cleared to deploy.' },
+      },
+      {
+        short: 'Reboot "to keep it fresh"',
+        title: 'Pitfall: rebooting the PLC "just to be safe" — 8 seconds with nobody at the wheel while it is filling',
+        body: [
+          'Someone applies a "weekly restart keeps machines healthy" policy: the PLC reboots at second 10 — level at <b>70%</b>, pump filling. For <b>8 seconds</b> the logic does not run, the pump is forced OFF (metric <b>Downtime</b>), and the level falls ~0.5%/s to <b>66%</b> when the PLC comes back to life.',
+          'And unlike this tank, a reboot here is still "mild" — swap in a fire pump, a refrigeration system, or a reactor: 8 seconds makes headlines. The blind spot of IT thinking: <b>a reboot is an act of sabotage in a world where state cannot be paused</b>.',
+        ],
+        callout: { text: '<b>There is no "harmless reboot" in OT</b>. Every restart needs a maintenance window, and the answer to "what if it dies halfway through?" must be a scenario written down on paper.' },
+      },
+    ],
+  },
 }

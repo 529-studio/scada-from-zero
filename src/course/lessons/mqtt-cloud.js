@@ -393,4 +393,67 @@ export default {
       metrics: w => [METRIC.level(w), METRIC.spill(w), METRIC.rtt(w), METRIC.cloudage(w), METRIC.pumpcmd(w)],
     },
   ],
+  en: {
+    goals: [
+      'MQTT: the edge publishes telemetry to a topic, and the broker routes it by wildcard to the cloud dashboard',
+      'WAN latency is ~800 ms and the link sometimes drops: cloud-only control is blind → tank runs dry; the control loop must live in the local PLC',
+      'QoS 1 retransmits on packet loss; store-and-forward buffers through an outage; never put an interlock on the cloud command path',
+    ],
+    steps: [
+      {
+        short: 'Topic & broker',
+        title: 'Publish/subscribe: telemetry travels through the broker to the cloud dashboard',
+        body: [
+          'The plant <b>edge gateway</b> <b>publishes</b> one message per second to topic <code>plant/line1/tank101/level</code> — the payload is the real measured tank level. It does not know who is listening. The <b>broker</b> receives the message and <b>routes</b> it to every valid subscribed client: the cloud dashboard subscribes to the wildcard <code>plant/line1/#</code>, so it receives every child topic of line 1.',
+          'The <b>Messages/s</b> metric at ~1.0 shows the cloud receives telemetry every second; <b>Cloud data age</b> hovers around 0.6 s (1 s publish period + 0.4 s one-way WAN). At the bottom, the local PLC still keeps the tank in the 30–70% range by itself — the cloud is only <i>observing</i> and not controlling anything yet.',
+        ],
+        callout: { text: '<b>MQTT decouples sender from receiver</b> through topics + broker. Adding a new dashboard only needs a subscription — the edge does not change code and does not need to know how many listeners there are.' },
+      },
+      {
+        short: 'WAN loss, cloud takes the wheel',
+        title: 'Putting the control loop on the cloud: 30 s WAN outage — the tank runs dry',
+        body: [
+          'Let\'s try letting the cloud <b>take the wheel</b>: remove the local PLC, and the cloud receives the level over the WAN and sends pump on/off commands back down (an <b>800 ms</b> RTT loop). It still works under normal conditions — just slightly overshooting the limit because commands arrive late.',
+          'Then the WAN goes down from second 20 to second 50: the cloud stops receiving telemetry, so it goes <b>blind</b> — the <b>Cloud data age</b> metric climbs to ~31 s. If the pump was off when the link dropped, no command turns it back on; the level falls from ~43% (at the outage start) to 0% around second 42 and the tank stays <b>dry for 9.3 seconds</b> until the WAN returns at second 50, telemetry reaches the cloud, and the pump-on command finally arrives (another 0.8 s delay). By second 60 the tank has only recovered to ~36%.',
+        ],
+        callout: { text: '<b>The WAN is not a control path</b>. Putting safety or operating commands behind the cloud adds 800 ms and the risk of link loss. The cloud is for monitoring, storage and analytics — not for the fast control loop.' },
+      },
+      {
+        short: 'Local PLC keeps pace',
+        title: 'Same WAN outage, but the local PLC keeps the tank in the 30–70% range',
+        body: [
+          'Move the control loop back to the <b>local PLC</b> (hysteresis 30–70%, 100 ms scan). The cloud now only subscribes to watch. Same WAN outage from second 20 to second 50: the cloud is still blind — <b>Cloud data age</b> climbs to ~30 s — but the PLC has no idea the WAN is down.',
+          'The pump still switches on/off at the right times: the level stays within <b>30–70%</b>, <b>Time dry</b> = 0 s, and nothing spills. The WAN comes back at second 50, telemetry floods in, and the cloud sees normal operation again. Lesson: <b>control locally, observe remotely</b>.',
+        ],
+        callout: { text: '<b>Local first</b>: the PLC decides in milliseconds, while the cloud only reads. Any write command from the cloud must pass through a validation layer in the PLC/edge (interlock, limit, rate limit) — the cloud must never be the only path.' },
+      },
+      {
+        short: 'QoS 0 vs QoS 1',
+        title: 'Flaky link 30% loss: QoS 0 loses 18/60 messages, QoS 1 retransmits and delivers all',
+        body: [
+          'The edge publishes telemetry at 1 msg/s over a link with 30% packet loss: each message goes down two paths — one <b>QoS 0</b> path (fire once, no acknowledgement) and one <b>QoS 1</b> path (wait for ack, retransmit if no ack arrives).',
+          'After 60 seconds: the QoS 0 path delivered <b>42/60 = 70%</b> — exactly <b>18 messages</b> lost, leaving gaps in the cloud dashboard. The QoS 1 path delivered <b>59/60 ≈ 98%</b> (the last message is still in flight) thanks to <b>18 retransmits</b>; in exchange, any message that was lost arrives ~0.4 s later. QoS 1 = at-least-once (duplicates possible if an ack is lost), QoS 0 = at-most-once.',
+        ],
+        callout: { text: '<b>Choose QoS by data value</b>: an ambient temperature sensor sending once per second can use QoS 0; tank level telemetry and alarms should use QoS 1 (and subscribers must tolerate duplicate messages).' },
+      },
+      {
+        short: 'Store-and-forward',
+        title: '20 s outage: the edge buffers 20 messages and replays them — zero points lost',
+        body: [
+          'WAN down from second 15 to second 35. The edge <b>without a buffer</b> (EDGE2) simply drops the <b>19</b> messages published during the outage: by second 60 only <b>41/60 = 67%</b> reach the cloud. The edge <b>with store-and-forward</b> (EDGE) queues 19 messages — the <b>Edge queue</b> metric climbs to 19 — and replays the whole backlog as soon as the WAN returns (second 35).',
+          'Result: the buffered edge delivers all <b>60/60 stored messages</b> (98% counted through second 60 — the last message is still in flight), with <b>no messages lost</b>, just delayed by ~20 seconds. The trade-off: the queue needs a capacity limit and a policy when full — drop the oldest sample or drop the newest.',
+        ],
+        callout: { text: '<b>Store-and-forward buys completeness at the cost of latency</b>. Good for telemetry, not for real-time control commands — a command replayed 20 seconds late is usually meaningless.' },
+      },
+      {
+        short: 'Cloud in the safety path',
+        title: 'Pitfall: letting the cloud watch for overflow — stop command arrives late, tank spills ~8 L',
+        body: [
+          'Someone wired the pump stop threshold into the cloud: the cloud receives level telemetry every 100 ms, but over the WAN one-way 0.4 s, then sends a stop command back down taking another 0.4 s — an <b>800 ms</b> loop. The pump moves 22 L/s minus 2 L/s drain → the level rises at <b>20%/s</b>.',
+          'The pump turns on at ~1.4 s (the on command from the cloud is delayed too). The real level crosses 90% at <b>3.7 s</b>, but the cloud only sees 90% at ~4.1 s (its data is already 0.4 s old); the stop command reaches the pump at <b>4.5 s</b> — by which time the real level hit 100% at 4.2 s. During ~0.3 s of overflow, <b>~8 L</b> of water spills out. A hard interlock or local PLC trip at 90% would cut at exactly 3.7 s — within one 100 ms scan.',
+        ],
+        callout: { text: '<b>Never put safety behind the WAN</b>. The overflow interlock must live in the local PLC or an independent hardwired circuit — where latency is milliseconds and does not depend on the network or cloud.' },
+      },
+    ],
+  },
 }

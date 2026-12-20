@@ -198,4 +198,58 @@ export default {
       metrics: w => [METRIC.level(w), METRIC.criticalDelay(w), METRIC.spill(w), METRIC.top(w)],
     },
   ],
+  en: {
+    goals: [
+      'Flat banner: critical P1 is queued behind low-priority alarms — ACK delayed by 18 s, tank spills',
+      'Sorted by priority: P1 goes first — ACK ~6 s, no spill',
+      'Pitfall: overusing P1 — when everything is critical, nothing is',
+    ],
+    steps: [
+      {
+        short: 'Flat banner',
+        title: 'Four alarms, one banner: no idea which comes first',
+        body: [
+          'This station has 4 conditions being monitored: <span class="term">LAH101</span> high-high level (P1 — genuinely dangerous), <span class="term">P101_TRIP</span> pump trip (P2), <span class="term">COMMS_LT101</span> sensor signal loss (P3), <span class="term">FLT_MAINT</span> filter maintenance (P4, already shelved). Pump 2.0 L/s, drain valve 20% → the level rises at <b>1.9%/s</b> from 45%.',
+          'The banner is configured <b>in order of occurrence</b>, with no priority sorting: the pump trip sounds at 10 s (operator handles 10→16 s), comms loss at 21 s (still being handled), and the HH level hits 90% at <b>22.5 s</b> — queued behind comms. The operator takes <b>6 seconds</b> per alarm: the <b>Critical ack delay</b> metric shows the HH condition has to wait for comms to finish before its turn — <b>~11 s</b>. Meanwhile the tank keeps filling.',
+        ],
+        callout: { text: '<b>A flat display = everything is equal</b>. Without a priority column, "first come, first served" is decided by occurrence order — and occurrence order does not know which event is deadly.' },
+      },
+      {
+        short: 'P1 buried',
+        title: 'P1 buried under 3 low-priority alarms: ACK late — tank spills',
+        body: [
+          'The result of the flat banner, fully measured: the level hits HH 90% at <b>22.5 s</b>; comms occupies the operator until 27 s. P1 is acknowledged at <b>~33 s</b> (delay <b>10.8 s</b>) — only then does the pump stop, but the level already hit the top <b>100%</b> at <b>27.5 s</b>.',
+          'The <b>Spilled</b> metric counts the water the pump pushes into a full tank: from 27.5 s to ~33 s — about <b>12 L</b>. The process was not too fast — the screen simply did not tell the person looking which one needed handling first.',
+        ],
+        callout: { text: '<b>Response delay = physical consequence</b>. Every low-priority alarm "eats" 6 seconds from the critical one — it translates directly into liters spilled.' },
+      },
+      {
+        short: 'Sorted by priority',
+        title: 'Banner sorted P1→P4: critical goes first, ACK ~6 s, no spill',
+        body: [
+          'Same conditions, same 4 alarms — the banner changes its sort order: <b>ascending priority by severity</b>, P1 always at the head of the queue. The HH level appears at 22.5 s, P1 preempts everything — ACK at <b>~28.6 s</b> (<b>Critical ack delay</b> metric ~<b>6 s</b>).',
+          'The pump stops 4.7 s earlier than with the flat banner: peak level <b>~96%</b>, never reaching the top — the <b>Spilled</b> metric drops to <b>~2 L</b> instead of 12 L. The cost of a single sort column: ten liters of water.',
+        ],
+        callout: { text: '<b>Priority is an engineering configuration, not a personal opinion</b>: consequence × rate of evolution determines P1/P2; annoying but not dangerous is P4.' },
+      },
+      {
+        short: 'Shelving',
+        title: 'Shelving: remove a nuisance alarm from the banner — but only for 10 minutes',
+        body: [
+          '<span class="term">FLT_MAINT</span> (filter maintenance) sounds all shift even though nobody needs it — maintenance already knows the cause. The standard ISA-18.2 solution: <b>shelve</b> it — temporarily remove it from the banner for a time limit (here <b>600 s</b>), the person shelving must record a reason, and it <b>auto-unshelves when the timer expires</b> so no alarm is forgotten forever.',
+          'Same scenario as step 3, but now the comms event still needs an operator — shelved P4 does not take a turn, yet it also does not change who goes first: the <b>Critical ack delay</b> metric stays ~6 s. Shelving buys a <i>clean</i> banner, not speed. After 10 minutes P4 reappears on its own to remind: "I am still here, the root cause has not been fixed".',
+        ],
+        callout: { text: '<b>Shelve = temporary, time-limited removal</b>. Without auto-expiry, shelving becomes a permanent mute button — hiding an alarm exactly when it truly matters.' },
+      },
+      {
+        short: 'P1 overuse',
+        title: 'Pitfall: overusing P1 — all 4 alarms are critical, and the critical one is still late',
+        body: [
+          'After the spill incident, the operations team\'s "fix": promote <b>all</b> alarms to P1 just to be safe. Now the banner cannot tell anything apart — P1 no longer "preempts" anyone: the <b>Critical ack delay</b> metric goes back to <b>~11 s</b>, the same as the original flat banner, because handling order is decided by occurrence order again.',
+          'Worse: the real alarm (HH level) is now 1 of 4 identical-sounding noises. The point of priority is <b>difference</b> — if everything is P1, nothing is P1. Regular audits are needed: what % of alarms are P1, mean ACK time per priority level.',
+        ],
+        callout: { text: '<b>P1 is a scarce resource</b>. Keep it under 10% of all alarms. Everything critical = nothing critical — and operators learn to ignore all of it.' },
+      },
+    ],
+  },
 }

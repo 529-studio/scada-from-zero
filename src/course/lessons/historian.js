@@ -195,4 +195,58 @@ export default {
       scene: sceneOf, metrics: metrics('level', 'trendmax', 'errmax', 'points'),
     },
   ],
+  en: {
+    goals: [
+      'Live value ≠ stored data: look away and it\'s gone, unless a historian records it',
+      'Deadband compression: far fewer points, error still within threshold',
+      'Deadband too wide / historian off → flat trend hides a real incident',
+    ],
+    steps: [
+      {
+        short: 'Live-only',
+        title: 'Live value: you see it — then it disappears',
+        body: [
+          'The <b>Tank level</b> metric is displayed live — but there\'s no <span class="term">historian</span>: not a single data point is recorded. This tank\'s bottom is the AUTO hysteresis band 40–60%: each pump ON/OFF cycle makes a nice sawtooth, and each sawtooth <b>vanishes forever</b> the moment it finishes drawing. The <b>Points stored</b> metric sits at 0 even though the simulation is running.',
+          'Tomorrow someone asks "why did pump P101 turn on/off 40 times last night?" — nobody can answer: live values are not history. That\'s why every real SCADA has a historian.',
+        ],
+        callout: { text: '<b>Live value</b> = now. <b>Historian</b> = a time series of samples. No samples means no trend, no "what happened".' },
+      },
+      {
+        short: 'Store every scan',
+        title: 'Historian records every 100 ms: an honest trend — and an expensive one',
+        body: [
+          'Turn on the historian, <b>100 ms</b> logging interval: it stores <b>10 points</b> per second (the <b>Sample rate</b> metric). Each point is 8 bytes — watch the <b>Memory</b> metric after a minute of running. The trend now has everything: every sawtooth of the hysteresis loop, even the sharp corner when the pump starts.',
+          'Perfectly honest, but scale it up: 10 points/s × 8 bytes = 80 bytes/s for <b>one</b> tag. A real plant has 50,000 tags — storing like this means thousands of GB per day. The price of "record everything" is the price of this lesson.',
+        ],
+        callout: { text: '<b>Store every scan</b> = 100% honest, nothing missed — but data size = (1/scan cycle) × 8 bytes × number of tags. With tens of thousands of tags, this is a real bottleneck.' },
+      },
+      {
+        short: 'Deadband',
+        title: 'Deadband compression: 10× fewer points with error still under threshold',
+        body: [
+          'Same configuration, but add a rule: <b>only store a new point when the value deviates more than 2% full-scale</b> from the last stored point (<span class="term">deadband/compression</span> — real historians\' Swinging Door algorithm lives here too). The level in hysteresis slopes gently: rising 40→60% at 2.8 L/s on a 100 L tank is <b>~2.8%/s</b> — about every 0.7 s the level moves 2% away from the last sample, and another point is committed.',
+          'Compare the metrics with the previous step: <b>Points stored</b> is noticeably lower (900 → 59 points after 90 seconds, about 15× fewer), <b>Memory</b> drops accordingly, while <b>Max recorded error</b> — the largest deviation between trend and true signal at the same instant — stays at <b>2.0%</b>, exactly the deadband threshold. That\'s the promise of compression: <i>less data, error kept bounded</i>.',
+        ],
+        callout: { text: '<b>Deadband compression</b>: store when |Δ| > deadband. Result: many times fewer points, with error guaranteed ≤ deadband — you get to choose the trade-off instead of "record everything".' },
+      },
+      {
+        short: 'Max interval',
+        title: 'Still alive when the signal is frozen: forced store every 2 s',
+        body: [
+          'Deadband has a gap: if the signal <i>stands still</i> — valve closed, pump off, level stuck in one place for an hour — no point gets stored, and the trend looks empty as if the tag were dead. Real historians handle this with a <b>forced store</b> (max interval): even if nothing changes, every <b>2 seconds</b> they still write a "still alive" point.',
+          'Drain valve V102 is open 10% in this step: the pump keeps up, the level is nearly flat at ~58% — and the <b>Points stored</b> metric keeps rising (~17 points per 30 seconds, matching the 2 s forced-store rhythm). A flat tag is still <i>recorded</i>: it means "I\'m alive, the value is 58%". This is the foundation of the data watchdog (module 07).',
+        ],
+        callout: { text: '<b>Max interval</b>: force a store every N seconds even when the value doesn\'t change. A flat but regular trend = live tag; total silence = lost signal.' },
+      },
+      {
+        short: 'Trend hides incident',
+        title: 'Deadband 10% or historian off: a 40% incident disappears from the trend',
+        body: [
+          'Same crisis scenario, two configurations. From second 8, valve <span class="term">V102</span> opens wide: level drops from 50% to ~8% — that\'s the <b>truth</b> (watch live <b>Tank level</b>). But the trend recorded with a <b>10%</b> deadband commits only 5 points — each one exactly one threshold from the last, stopping at ~30% when the hysteresis loop cuts the pump. The true 8% trough <b>never appears on the trend</b>: seeing <b>Trend max</b> 50% makes it look like the tank stayed mid-range, and the trend bottom of 30% looks like normal cycling.',
+          'Worse: if the historian is <i>off</i> (someone stopped the service "to lighten the server"), even that shadow is gone — <b>Points stored = 0</b>, the incident happened and not a single byte was recorded. The trend looks normal; the plant is not.',
+        ],
+        callout: { text: '<b>Compression has a cost: detail.</b> Deadband must be smaller than "the smallest swing you must see". A flat trend doesn\'t mean a flat plant — check live values before concluding.' },
+      },
+    ],
+  },
 }

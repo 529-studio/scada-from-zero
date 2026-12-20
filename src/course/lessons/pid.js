@@ -194,4 +194,67 @@ export default {
       scene: sceneOf, metrics,
     },
   ],
+  en: {
+    goals: [
+      'P-only is fast but leaves a permanent offset',
+      'I removes the offset — at the price of overshoot',
+      'D brakes it — smaller overshoot, smoother arrival at target',
+    ],
+    steps: [
+      {
+        short: 'Full power',
+        title: 'Pump at 100% — overflow before you can switch it off',
+        body: [
+          'Back at the water station: tank <span class="term">T101</span> is at 30%, drain valve <span class="term">V102</span> is 40% open (1.44 l/s), and the target is to hold the level at <b>60%</b>. Sensor <span class="term">LT101</span> measures continuously.',
+          'The operator picks the crudest method: pump <span class="term">P101</span> runs at 100% until the level reaches 60% and then… figure it out. Pump 3.0 l/s, valve takes 1.44 l/s — the tank fills in ~45 seconds. Look at the <b>Peak</b> metric: the level hits the ceiling at <b>100%</b>, overshooting the target by <b>40</b> percentage points. Nobody manages to switch it off within those 45 seconds.',
+        ],
+        callout: { text: 'A pump at 100% only stops when the level is <i>already above</i> 60% — and the remaining 40% of the tank is filled in a blink. In a real plant, that is an overflow.' },
+      },
+      {
+        short: 'Drop to 50%',
+        title: 'Pump at 50% — the longer it runs, the further from target',
+        body: [
+          'Drop the pump to 50% to "go easy": pump 1.5 l/s, valve takes 1.62 l/s (45% demand) — 0.12 l/s short. The level does not climb but <i>falls</i>: after a minute it drops from 30% to ~23%, and the longer it runs the further it gets from the 60% target.',
+          'Why? To hit exactly 60% you must tune the speed to the exact percent — and retune every time demand changes. This is the limit of manual control: one fixed number cannot be right at all times.',
+        ],
+        callout: { text: 'Flow balance decides the resting level — not your target. To hit the target you need something that <b>measures the error</b> and corrects continuously.' },
+      },
+      {
+        short: 'P-only',
+        title: 'P loop: automating the very same manual tuning',
+        body: [
+          'Now the PLC really takes control: on each 100 ms scan, the <b>P</b> controller computes <code>output = Kp × error</code> with <code>Kp = 2</code>. Low level → large error → pump runs hard; level near target → pump eases off.',
+          'Result: the loop responds quickly and smoothly… but the <b>Error</b> metric sits still at <b>~24%</b> — the level settles at ~36%, a permanent gap from the 60% target. That is <span class="term">steady-state offset</span>: to make the pump deliver the valve\'s 1.44 l/s, P needs error ≈ 24% to produce exactly 48% output — no error, no pumping effort.',
+        ],
+        callout: { text: '<b>P-only offset is not a configuration error</b> — it is inherent: P only "knows how to pump" while an error exists. Flow balance forces an error to remain.' },
+      },
+      {
+        short: 'Add I',
+        title: 'PI: add the integral — the offset disappears',
+        body: [
+          'Add the I term: <code>output = Kp × error + Ki × ∫error dt</code> with <code>Ki = 4</code>. On every scan the integral accumulates error into the output — as long as error remains, the output keeps pushing. Until the level reaches 60%, the output keeps rising.',
+          'Watch the <b>Error</b> metric settle to <b>0%</b>: the level reaches target, no offset left. But note the <b>Peak</b>: the level overshoots by about <b>4%</b> (peak ~64%) before coming back. The integral "runs a tab" during the climb — by the time it reaches target there is excess energy.',
+        ],
+        callout: { text: '<b>I removes offset by remembering</b>: the longer the error persists, the more the output is pushed. The price of memory is inertia — watch the <b>Peak</b> metric.' },
+      },
+      {
+        short: 'Add D',
+        title: 'PID: the D term brakes before the target',
+        body: [
+          'Add the D term: <code>+ Kd × d(measurement)/dt</code> with <code>Kd = 15</code>. D does not care how far away you are — it looks at <b>how fast the level is rising</b> and cuts the output in time to brake.',
+          'Compared with the PI step: <b>Peak</b> drops from ~64% to ~63% — smaller overshoot. On a slow system like a large tank, D is even more valuable: it anticipates instead of waiting for error. That is the role of D: <b>braking early</b> based on trend, not waiting for overshoot to happen and then fixing it.',
+        ],
+        callout: { text: '<b>P looks at the present, I looks at the past, D looks at the future</b> (via trend). In this lesson D measures how fast the level is rising and brakes the pump earlier.' },
+      },
+      {
+        short: 'Integral windup',
+        title: 'Pitfall: the integral "winds up" while the pump is stuck',
+        body: [
+          'A real-world scene: the bottling line draws water at full capacity — valve <span class="term">V102</span> is 100% open (3.6 l/s) while the pump maxes out at 3.0 l/s. The level falls from 60% to ~35% even with the pump at 100%. The positive error persists, and the integral accumulates <b>without any stopping point</b> — the <b>Integral</b> metric climbs to ~2700%.',
+          'At second 30, demand returns to 40%. The huge pile of integral keeps the pump at 100% for a long time: the level climbs from 35% past the target and hits <b>100%</b> — tank overflow, even though the crisis ended long ago. This is <span class="term">integral windup</span>. A real controller prevents it with <span class="term">anti-windup</span>: stop integrating once the output is saturated — in the same scenario the overshoot is only ~64% (previous step).',
+        ],
+        callout: { text: 'Windup does not show up on the diagram — only on the trend: output stuck at 100% for too long, then the level shoots past the target. Always enable anti-windup when the output has limits (it always does).' },
+      },
+    ],
+  },
 }

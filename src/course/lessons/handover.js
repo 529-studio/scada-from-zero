@@ -186,4 +186,58 @@ export default {
       metrics: w => [METRIC.level(w), METRIC.mode(w), METRIC.output(w), METRIC.bump(w)],
     },
   ],
+  en: {
+    goals: [
+      'Naive MAN→AUTO: output jerks (bump ~49%) — the process takes a shock',
+      'Bumpless: initialize setpoint from the current level + integral = manual output',
+      'Pitfall: switching with a large error without tracking → the bump returns',
+    ],
+    steps: [
+      {
+        short: 'MAN holds output',
+        title: 'MAN mode: the operator holds the pump at 60% — level finds its own place',
+        body: [
+          'The VFD pump runs on <b>output %</b>: 0–100% → 0–2 L/s. The operator holds <b>60%</b> (1.2 L/s), drain valve 25% (0.125 L/s): level rises <b>1.07%/s</b> from 40% — reaching setpoint 60% at <b>~18.7 s</b>. Metric <b>Output</b> = 60%, <b>Mode</b> = MAN.',
+          'To change how control is done — hand it to AUTO — the two worlds must "shake hands": the operator is outputting 60%, and the computer has not run a single loop yet. This whole lesson is about that handshake.',
+        ],
+        callout: { text: '<b>MAN and AUTO are two different drivers at the wheel</b>. Whether the handover is smooth or jerky depends on how the new driver takes over at the moment of handover — not on the road afterwards.' },
+      },
+      {
+        short: 'Naive switch',
+        title: 'Naive MAN→AUTO at second 10: output drops 60→11% — a 49% jerk',
+        body: [
+          'At second 10 (level ~51%), switch to AUTO with setpoint 60%: the PID loop starts <b>from zero</b> — integral 0, first output = kp × error ≈ 1.2 × 9 ≈ <b>11%</b>: output drops from 60% to ~11% instantly (metric <b>Bump</b> = <b>~49%</b>), the pump slows abruptly, level stalls — then the integral accumulates, output climbs back slowly, and level only reaches 60% at <b>~33 s</b> (peak <b>~65%</b>).',
+          'A 49% jerk in output is a real disturbance for the pump and the process: material piles up and then gets sucked back. A careless mode switch = the machinery takes a shock — even though the level curve looks smooth at first glance.',
+        ],
+        callout: { text: '<b>A mode switch is a process event</b>, not an invisible operation. No tracking = one bump every time you change mode.' },
+      },
+      {
+        short: 'Bumpless',
+        title: 'Bumpless transfer: setpoint = current level, integral = manual output',
+        body: [
+          'Same moment, same 60% setpoint — but when switching to AUTO, the PID loop is <b>initialized smoothly</b>: the integral is set so that <b>P + I = exactly the manual output 60%</b> → the PID starts at <b>60%</b> output — metric <b>Bump</b> = <b>~1%</b> (no jump).',
+          'Output stays continuous, so level rises steadily and reaches setpoint 60% much earlier — at <b>~18.5 s</b> (peak ~72% afterwards, the PI loop pulls it back). That is the definition of <span class="term">bumpless transfer</span>: <b>output continuous across the boundary</b> — any overshoot or undershoot afterwards is the controller\'s job, not the switch\'s.',
+        ],
+        callout: { text: '<b>Bumpless = track first, switch later</b>: before handing over, the new driver must "see" what the old driver is doing (integral = current output, setpoint = current value).' },
+      },
+      {
+        short: 'AUTO→MAN',
+        title: 'AUTO→MAN must be smooth too: the operator takes the exact output the loop is producing',
+        body: [
+          'The other direction: while in AUTO at ~55% output, switch to MAN at second 20 — the manual knob must <b>start from the running output</b> (not 0 or 100). Metric <b>Bump</b> is still ~1%: the level has no idea anything happened on the control panel. At second 35, hand back to AUTO — output is continuous again, cumulative <b>Bump</b> for the whole lesson is only ~3%.',
+          'The operator can now adjust freely — but the principle stays the same for the next switch: every mode change means tracking again. In a real DCS, both directions are collectively called <span class="term">output tracking</span>: the inactive mode must continuously follow the active mode\'s value.',
+        ],
+        callout: { text: '<b>Bidirectional output tracking</b>: MAN follows AUTO (for a smooth handover) and AUTO follows MAN (for a smooth takeover). If your DCS does not track one of those directions — that is a time bomb.' },
+      },
+      {
+        short: 'Switch with large error',
+        title: 'Pitfall: bumpless by the book but switching with a large error — still overshoots',
+        body: [
+          'Bumpless "by the book" but switching at 40% level with a 60% setpoint (error ~19 points): output starts at 60% (continuous — metric <b>Bump</b> ~1%), but the PID loop has to cover a large distance — output climbs to 100% and level overshoots to a peak of <b>~77%</b> before settling back. There is no "bump" at the switch — but there is still an overshoot because <b>the starting point is too far from the target</b>.',
+          'The full lesson: bumpless only handles <b>continuity of the output</b>. If level is far from setpoint, switch when the process is <i>close</i> to the target, or switch and then <b>ramp the setpoint up slowly</b> (ramp) — do not make the PID loop pay off a 20-point jump in one go.',
+        ],
+        callout: { text: '<b>Bumpless ≠ safe in every situation</b>. It only removes the jerk at the switch. A large error at the switch needs a setpoint ramp — or wait for the process to get close to the target before handing over.' },
+      },
+    ],
+  },
 }

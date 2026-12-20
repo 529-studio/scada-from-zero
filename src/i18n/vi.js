@@ -1,4 +1,6 @@
 export default {
+  docTitle: 'SCADA Từ Con Số 0 — khóa học tương tác',
+  metaDesc: 'Khóa học SCADA tương tác: mỗi khái niệm là một sơ đồ động bạn bước qua từng bước — nhà máy, PLC, scan cycle, HMI, historian, alarm, từ con số 0.',
   brand: 'SCADA Từ Con Số 0',
   brandSub: 'Khóa học tương tác',
   navLearn: 'Học',
@@ -96,9 +98,5 @@ export default {
     off: 'TẮT',
     open: 'Vào Sandbox',
     mapDesc: 'Tự tay điều khiển trạm cấp nước: bơm, van, PLC, sự cố — không có điểm số',
-  },
-  lessons: {
-    'scan-cycle': { title: 'Chu kỳ scan: Đọc — Nghĩ — Ghi' },
-    'tank-control': { title: 'Điều khiển bình chứa' },
   },
 }

@@ -4,6 +4,7 @@
 // — KHÔNG nằm trong vòng điều khiển nhanh. Mọi số liệu đo trực tiếp từ mô phỏng:
 // xả đột ngột 0.3 s mỗi 6 s — SCADA poll 1 s bỏ lỡ phần lớn, HMI 200 ms bắt hết.
 import { World, tank, pump, valve, plc, processLine, hysteresisLogic, resetIds, uid } from '../../engine/sim.js'
+import { isEn, pick } from '../lang.js'
 
 // ── lesson-local: van xả đột ngột (slug) 0.3 s mỗi 6 s — "sự kiện nhanh" ─────
 // Mỗi lần xả là 1 window (đánh số); observer nào lấy mẫu trong window thì "thấy".
@@ -123,7 +124,7 @@ const sceneOf = cfg => w => ({
     { id: 'T101', type: 'tank', gx: -1, gy: 1, label: 'Tank T101' },
     { id: 'V102', type: 'valve', gx: 2, gy: 1, label: 'V102 demand' },
     { id: 'EXC', type: 'valve', gx: 0.2, gy: -0.9, label: 'X101 slug' },
-    { id: 'HMI', type: 'hmi', gx: -4.2, gy: -3, label: 'HMI tại máy' },
+    { id: 'HMI', type: 'hmi', gx: -4.2, gy: -3, label: pick('HMI tại máy', 'Local HMI') },
     { id: 'SCADA', type: 'plc', gx: 2.6, gy: -3.4, label: 'SCADA server' },
     { id: 'PLC', type: 'plc', gx: -1, gy: -3, label: 'PLC · 100 ms' },
   ].filter(e => w.byName(e.id)),
@@ -178,7 +179,7 @@ export default {
       chapter: 'problem', short: 'Chạy mà không ai thấy',
       title: 'Chỉ có PLC: máy chạy tốt — nhưng không ai thấy gì',
       body: [
-        'Trạm nước này đang chạy <i>hoàn hảo</i>: PLC quét mỗi <span class="term">100 ms</span>, giữ mức bình trong dải 40–75%, phản ứng với cả cú xả đột ngột (van <span class="term">X101</span) kéo 0.3 giây. Vấn đề không nằm ở logic — vấn đề là <b>không có màn hình nào</b>: muốn biết mức bao nhiêu, bơm đang ON hay OFF, vận hành viên phải đi tới tủ điện, mở cửa tủ và nhìn.',
+        'Trạm nước này đang chạy <i>hoàn hảo</i>: PLC quét mỗi <span class="term">100 ms</span>, giữ mức bình trong dải 40–75%, phản ứng với cả cú xả đột ngột (van <span class="term">X101</span>) kéo 0.3 giây. Vấn đề không nằm ở logic — vấn đề là <b>không có màn hình nào</b>: muốn biết mức bao nhiêu, bơm đang ON hay OFF, vận hành viên phải đi tới tủ điện, mở cửa tủ và nhìn.',
         'Metric <b>Sự kiện bỏ lỡ</b> nói lên tất cả: các cú xả 0.3 s xảy ra đều đặn, nhưng <b>không có tầng nào quan sát</b> — mọi sự kiện đều "không ai thấy". PLC làm chủ vòng điều khiển, nhưng nó không có nhiệm vụ (và không có màn hình) để kể chuyện gì đang xảy ra cho người khác.',
       ],
       callout: { kind: 'insight', text: '<b>PLC</b> = điều khiển cục bộ nhanh và xác định (quét 1–100 ms, chạy 24/7, chịu rung/nhiệt). Hiển thị không phải việc của nó.' },
@@ -230,4 +231,58 @@ export default {
       scene: sceneOf({}), metrics: metrics('level', 'spill', 'poll', 'latency', 'scan'),
     },
   ],
+  en: {
+    goals: [
+      'PLC: fast, deterministic control with interlocks — but no display',
+      'HMI = window + buttons for ONE machine; SCADA = monitoring MANY PLCs',
+      'SCADA is not part of the fast control loop — interlocks must live in the PLC',
+    ],
+    steps: [
+      {
+        short: 'Running with nobody watching',
+        title: 'PLC only: the machine runs well — but nobody sees anything',
+        body: [
+          'This water station is running <i>perfectly</i>: the PLC scans every <span class="term">100 ms</span>, holds the tank level within 40–75%, and reacts even to a sudden drain (valve <span class="term">X101</span>) lasting 0.3 seconds. The problem is not the logic — the problem is <b>there is no screen</b>: to know the level or whether the pump is ON or OFF, the operator must walk to the cabinet, open the door and look.',
+          'The <b>Missed events</b> metric says it all: 0.3 s drains happen regularly, but <b>no layer is observing</b> — every event goes "unseen". The PLC owns the control loop, but it has no job (and no screen) to tell anyone else what is happening.',
+        ],
+        callout: { text: '<b>PLC</b> = fast, deterministic local control (1–100 ms scan, runs 24/7, tolerates vibration/heat). Display is not its job.' },
+      },
+      {
+        short: 'Add HMI',
+        title: '+ HMI: local panel — catches even the 0.3 s event',
+        body: [
+          'Mount an <span class="term">HMI</span> next to the machine: it <b>polls the PLC 5 times per second</b> (200 ms cycle) and draws the level and pump state on the local screen. To start or stop this machine\'s pump, the operator presses right on the HMI — the command still goes through the PLC; the HMI never decides anything on its own.',
+          'Look at the <b>Missed events</b> metric: the 0.3 s drains are now <b>all caught</b> — 200 ms is far shorter than the 0.3 s event, so each drain always falls into at least one sample. This is the speed of the "machine layer": fast enough to tell what just happened right on the spot.',
+        ],
+        callout: { text: '<b>HMI</b> = view + commands for ONE machine, mounted locally, polling the PLC fast. It holds no control logic — just a window and buttons.' },
+      },
+      {
+        short: 'Add SCADA',
+        title: '+ SCADA: control room polling every 1 s — and missing what is happening',
+        body: [
+          'The plant grows: a <span class="term">SCADA</span> server in the control room now polls this PLC every <b>1 second</b> (along with dozens of other PLCs). The PLC still scans by itself every <b>100 ms</b> — it works 10 times faster than SCADA can look.',
+          'The consequence is clear on the <b>Missed events</b> metric: a drain lasts only 0.3 s while SCADA visits every 1 s — over 1 minute there are 9 drains, SCADA catches exactly <b>3</b> and misses 6 (two thirds). For slow variables like tank level and pump state, 1 s is enough; for fast events, SCADA only sees a "blurry snapshot". To catch fast events you need the HMI/PLC or a faster poll — next lesson.',
+        ],
+        callout: { text: '<b>SCADA</b> = monitoring many PLCs: trends, alarms, remote commands. It sits <i>outside</i> the fast control loop — it can never intervene on things timed in hundredths of a second.' },
+      },
+      {
+        short: 'Remote command',
+        title: 'Pressing STOP from the control room — the command takes a 1-second detour',
+        body: [
+          'SCADA does more than watch — it also sends <b>remote commands</b>. At second 10, the operator presses the pump STOP on the SCADA screen. The command does not reach the pump immediately: it waits for the next poll to go down to the PLC, and only then does the PLC write the output. The gap <b>click → takes effect</b> is shown in the <b>Command latency</b> metric — about 1 second, exactly one poll cycle.',
+          'For slow variables (the tank level rises ~3.7%/s) a 1–2 s delay is nothing: between the click (second 10) and the command taking effect (second 12 — waiting for the next poll, then the PLC writes the output), the level rises another ~7.5%. That is why operational commands usually go through SCADA. But remember this number — the next step will abuse it.',
+        ],
+        callout: { text: 'A SCADA command has a minimum delay of 1 poll cycle (+ network). Operating rule: remote commands for slow variables; anything urgent needs a local button or an interlock in the PLC.' },
+      },
+      {
+        short: 'Interlock at the wrong layer',
+        title: 'Interlock placed in SCADA — the tank overflows before the command arrives',
+        body: [
+          'Someone "simplifies": remove the high-level interlock from the PLC and move it up to SCADA — "when SCADA sees the level above 95%, it sends a pump stop command". Now the pump runs unchecked: the level reaches 95% at ~1.6 s, SCADA only <i>sees</i> it on the next poll, and the command only <b>takes effect on the poll after that</b> — shutting down at ~3.0 s, about 1.4 s late compared with crossing the threshold; water has already spilled (<b>Spilled</b> metric ~1.8 litres).',
+          'Same scenario, with the interlock in the PLC (100 ms scan): the pump is stopped within <b>1 scan</b> — peak only 95.8%, not a drop spilled. The gap between "stopped after 0.1 s" and "stopped after ~1.4 s" is exactly why <b>interlocks and safety must live in the PLC</b>; SCADA only monitors, alarms and commands slow variables.',
+        ],
+        callout: { text: 'Layer rule: safety + interlock = PLC. HMI/SCADA = view, alert, slow commands. Never let an urgent control loop depend on the monitoring network.' },
+      },
+    ],
+  },
 }

@@ -143,4 +143,58 @@ export default {
       scene: sceneOf, metrics,
     },
   ],
+  en: {
+    goals: [
+      'Open loop: fixed command — no feedback on the result',
+      'Closed loop on/off: hysteresis keeps the level within a band',
+      'Responding to demand changes (disturbance)',
+    ],
+    steps: [
+      {
+        short: 'Fixed valve opening',
+        title: 'Open loop: turn on the pump and… hope',
+        body: [
+          'The water station for the bottling line: <span class="term">T101</span> tank of 100 litres, pump <span class="term">P101</span> filling it, valve <span class="term">V102</span> draining to the line on demand (currently 40% open).',
+          'The simplest control method: <b>open loop</b> — the operator switches the pump to full power and goes off to do something else. The PLC never reads the tank level; it only records an ON command. Press start and watch the level: supply exceeds demand, the tank fills steadily — and nothing stops it.',
+        ],
+        callout: { text: '<b>Open loop</b> = issue a command without measuring feedback. Fast, cheap, no sensor needed — but you never know the result.' },
+      },
+      {
+        short: 'Demand rises',
+        title: 'Open loop does not know when to stop — the tank overflows',
+        body: [
+          'The tank is nearly full (98%) yet the pump is still ON — a few seconds later the <b>Tank level</b> metric sticks red at 100%, and nobody turns the pump off because open loop never looks at the level. In a real plant, water is now spilling over the rim of the tank and only then does the <span class="term">alarm</span> sound.',
+          'Open loop does not issue the wrong command — it lacks <i>feedback</i>: no sensor, no comparison with the target, so it never stops at the right moment.',
+        ],
+        callout: { text: 'Open loop is only "right" when the world stands still. With no feedback nobody knows the tank is full — an overflow is a question of when, not if.' },
+      },
+      {
+        short: 'PLC reads the level',
+        title: 'Closed loop on/off: hysteresis 40–60%',
+        body: [
+          'Now the PLC <b>reads the tank level</b> every scan and decides on its own: below 40% → pump ON, above 60% → OFF. Between the two thresholds it keeps the current state.',
+          'This is a <b>closed loop</b> of the <span class="term">two-position (on/off)</span> kind. The level is held within a <span class="term">hysteresis</span> band of 40–60% — the <b>Error</b> metric never exceeds ~10% from the 50% midpoint.',
+        ],
+        callout: { text: '<b>Hysteresis</b>: two different thresholds for turning on and off. The gap between them prevents the relay from chattering.' },
+      },
+      {
+        short: 'Hold the band anyway',
+        title: 'Demand exceeds capacity — the loop cannot create more water',
+        body: [
+          'Same configuration, but from second 10 the line speeds up: valve <span class="term">V102</span> opens wide to 100% — drain demand 3.6 l/s, above the pump capacity of 2.8 l/s.',
+          'The PLC <i>senses</i> this change through the tank level: at <b>40%</b> it turns the pump ON and keeps it ON continuously. But even at full speed the pump is still 0.8 l/s short — the level keeps falling to 0 and the pump runs dry. This is a real limit of control: the loop is good at <i>reacting</i>, but it cannot create water. To fix it you must reduce the line load or increase supply capacity.',
+        ],
+        callout: { text: 'Closed loop does not promise to hold the level in every situation. When demand > supply, no algorithm wins — you must intervene in the <i>system</i>, not in the parameters.' },
+      },
+      {
+        short: 'Narrow band',
+        title: 'Pitfall: narrow 2% band — the pump hammers like a hammer',
+        body: [
+          'Someone "optimises" by shrinking the hysteresis band to <b>49–51%</b> — hoping for tighter level control. Result: the on/off cycle shrinks from ~14 seconds to ~1.5 seconds — nearly 10 times faster, meaning the pump starts and stops every 1.5 s.',
+          'Every close/open is an electrical and mechanical jolt. Run like that all day = burning out the <span class="term">contactor</span> and motor. This is the classic <b>chattering</b> fault of on/off control — the deadband is your friend, not your enemy.',
+        ],
+        callout: { text: 'Do not narrow the hysteresis band because you "want more accuracy" — every pump on/off cycle is paid for in equipment lifetime.' },
+      },
+    ],
+  },
 }

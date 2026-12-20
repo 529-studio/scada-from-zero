@@ -143,4 +143,58 @@ export default {
       scene: sceneOf, metrics: metrics('level', 'mode', 'pump', 'spill'),
     },
   ],
+  en: {
+    goals: [
+      'Three levels of control: local MAN → remote MAN (HMI) → AUTO with feedback',
+      'AUTO = the PLC reads sensors + hysteresis keeps the level in the 35–75% band',
+      'AUTO is only good while the sensor is alive; AUTO with a dead sensor is worse than MAN',
+    ],
+    steps: [
+      {
+        short: 'Valve by hand',
+        title: 'Level 1 — Local MAN: walk to the equipment and flip the switch by hand',
+        body: [
+          'Local manual control: <b>mode = MAN</b>. To run the pump you have to walk to <span class="term">P101</span> and flip the switch on the panel; to change flow you turn valve <span class="term">V102</span> by hand right on the pipe. Whoever gives the command stands next to the equipment.',
+          'With one tank and one attendant, this works. But a person cannot be on duty 24/7 — watch what happens to a tank starting at 45% when only the outlet valve is 40% open and nobody runs the pump.',
+        ],
+        callout: { text: '<b>Local MAN</b> = the decision and the force are both in human hands. Simple, reliable — but it cannot be scaled and nobody is on duty at 3 a.m.' },
+      },
+      {
+        short: 'Tank falls out of band',
+        title: 'Nobody flips the switch → the tank drains',
+        body: [
+          'Valve V102 still drains at 40% (0.54 L/s) and nobody starts the pump: the level drops out of the 35–75% band and heads for empty. The whole plant waits for someone to go flip a switch.',
+          'Level 2 — <b>Remote MAN</b>: instead of walking to the panel, the operator presses the <b>Pump</b> button on the <span class="term">HMI</span>; the command goes through the PLC to the pump. The hand still decides, the feet no longer have to walk. But the essence is unchanged: every second still needs a person watching and pressing at the right moment — and in this step nobody presses, so the tank keeps draining on the HMI screen.',
+        ],
+        callout: { text: '<b>Remote MAN</b> is more convenient than local MAN (the person is in the control room, safer when the area is hazardous) — but it is still human eyes + human hands, and cannot run on its own.' },
+      },
+      {
+        short: 'AUTO holds the band',
+        title: 'Level 3 — AUTO: the PLC reads LSL, hysteresis keeps the 35–75% band',
+        body: [
+          'Switch to <b>mode = AUTO</b> and hand the job to the closed loop: every 100 ms the PLC reads <span class="term">LSL</span> and runs the hysteresis rule — below 35% turn the pump on, above 75% turn it off, in between keep the current state (do not flip on and off around a single threshold).',
+          'The tank starts at 50%, mid-band, pump OFF. The level slowly falls because of the outlet valve — at 35% the pump starts on its own (nobody presses anything), pushes the level back up to 75%, then stops on its own. The attendant only needs to watch: the level waves within the band, <b>mode = AUTO</b>, the <b>pump</b> switches ON/OFF in rhythm.',
+        ],
+        callout: { text: '<b>AUTO</b> = the human is no longer in the loop: sensors are the eyes, the PLC is the brain, actuators are the hands. Hysteresis creates the deadband 35↔75% so the equipment does not switch constantly.' },
+      },
+      {
+        short: 'Why two thresholds',
+        title: 'Two thresholds instead of one: preventing equipment chatter',
+        body: [
+          'Imagine having only one threshold at 50%: on below 50, off above 50 — the pump would switch on–off every few seconds around the threshold, the contactor clicks like a video game button, the motor heats up, and it fails early. That phenomenon is called <span class="term">chattering</span>.',
+          'With two thresholds, once past 35% the pump runs <i>continuously</i> until 75% before it can rest. Here the 35→75→35 cycle takes about 1.5 minutes (14 seconds pumping, 74 seconds draining) — the number of on/off cycles drops a hundredfold compared with a single threshold. Same principle, bigger scale: a city water tank switches its pump by band, an air conditioner compressor runs by band.',
+        ],
+        callout: { text: '<b>Hysteresis (deadband)</b>: the gap between the on threshold and the off threshold. The wider it is, the fewer on/off cycles the equipment sees, and the more the level fluctuates. Choosing the band is an economic trade-off: equipment life vs stability.' },
+      },
+      {
+        short: 'AUTO with blind eyes',
+        title: 'AUTO with a dead sensor: more dangerous than MAN',
+        body: [
+          'Same AUTO configuration, but LSL is disconnected from power-up — the signal freezes at 0%. The hysteresis loop still runs "correctly", except for one thing: it runs on a number that never changes again.',
+          'The PLC sees "0% — tank empty" → the pump runs nonstop; the level rises to the top and water spills onto the floor (the <b>Spill</b> metric) — with no alarm, because by the signal everything is "fine". The opposite direction fails the same way: the sensor freezes at a HIGH value → the PLC keeps seeing "above 75%" → the pump stays OFF → the tank drains. MAN has a real person watching; blind AUTO has equipment confidently doing the wrong thing — <b>automation with failed feedback is more dangerous than manual control</b>.',
+        ],
+        callout: { text: '<b>Moving from a hand switch to AUTO</b> is not removing the human — it is changing the human role: from the hand that flips the switch to the person who monitors sensor reliability and cross-checks against the real world.' },
+      },
+    ],
+  },
 }

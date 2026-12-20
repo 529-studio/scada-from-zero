@@ -5,6 +5,7 @@
 // chuyển đổi. Thiết kế tốt = quyết định đo được trước khi đặt tiền.
 // Mọi số liệu đo trực tiếp từ mô phỏng — không hardcode.
 import { World, tank, pump, valve, plc, processLine, hysteresisLogic, resetIds, uid } from '../../engine/sim.js'
+import { isEn, pick } from '../lang.js'
 
 const pumpLine = ({ tankName = 'T101', pumpName = 'P101' } = {}) => ({
   kind: 'line', id: uid(), name: 'supply',
@@ -164,7 +165,7 @@ const METRIC = {
   tags: w => { const t = w.byName('TAGS'); return { k: 'tags', v: t ? `${t.rows.length} tag` : '—' } },
   alarms: w => { const a = w.byName('ALMS'); return { k: 'alarms', v: a ? `${a.rows.filter(x => x.active).length}/${a.rows.length}` : '—', cls: a?.rows.some(x => x.active) ? 'bad' : '' } },
   pump: w => { const p = w.byName('P101'); return { k: 'pump', v: p.running ? 'ON' : 'OFF', cls: p.running ? 'good' : '' } },
-  avail: w => { const s = w.byName('SPEC'); return { k: 'avail', v: s ? (s.redundancy ? 'có dự phòng' : 'không dự phòng') : '—', cls: s && !s.redundancy ? 'bad' : 'good' } },
+  avail: w => { const s = w.byName('SPEC'); return { k: 'avail', v: s ? (s.redundancy ? pick('có dự phòng', 'redundant') : pick('không dự phòng', 'no redundancy')) : '—', cls: s && !s.redundancy ? 'bad' : 'good' } },
 }
 
 export default {
@@ -246,4 +247,59 @@ export default {
       scene: sceneOf, metrics: w => [METRIC.level(w), METRIC.avail(w), METRIC.flow(w)],
     },
   ],
+  en: {
+    goals: [
+      'From the "20 m³/hour" requirement → pump capacity, number of pumps, tank volume — in numbers',
+      'Design tags + alarms: every variable has a name, quality, threshold and action',
+      'Architecture decisions (redundancy, VFD) must be measurable: available capacity',
+      'Lesson: ask "what do we measure, who acts, and what if it fails"',
+    ],
+    steps: [
+      {
+        short: 'Requirements',
+        title: 'Requirement: "supply water to 300 households" — not enough to buy equipment',
+        body: [
+          'The customer says: a water station for 300 households, running 24/7, never allowed to stop. That is a verbal requirement — not yet an engineering requirement. Design starts with repeated questions: <b>what is peak flow, how long can it hold if power fails, and how much loss is unacceptable</b>.',
+          'In this step the tank holds 100 L, the pump moves 2.0 L/s, the drain valve 0.5 L/s → the level rises <b>1.5%/s</b>; hysteresis 40–80% keeps it in band. Preliminary design: the pump must deliver **peak flow + reserve**, the tank must hold **runtime during a power failure**. Nothing here is decoration: every number comes from an operating requirement.',
+        ],
+        callout: { text: '<b>An engineering requirement = an operating requirement + numbers</b>: "20 m³/hour" plus "2 seconds of lost power" plus "no overflow allowed" — miss one and the design fails.' },
+      },
+      {
+        short: 'Sizing',
+        title: 'Load sizing: how many times demand must the pump cover — and how to provide redundancy',
+        body: [
+          'The biggest decision at a station is <b>redundancy</b>: with one duty pump and one standby pump (duty-standby), a failed pump needs someone to switch over by hand; with a VFD pump it speeds up to carry the load the other pump cannot. In the simulation: <b>one pump</b> → 2.0 L/s installed capacity, no redundancy; <b>two pumps</b> → 4.0 L/s installed, with a standby pump waiting.',
+          'The numbers must answer: with average drain demand of 0.5 L/s, one 2.0 L/s pump has 4 times the margin — but if the pump fails, available capacity drops to 0. That is why <b>redundancy is a numerical decision</b>, not a gift to the maintenance team: it must be enough to survive the longest outage the customer accepts.',
+        ],
+        callout: { text: '<b>Size for scenarios, not averages</b>: losing one pump + losing power + an open drain valve at the same time is a design case and must be survivable — with enough tank volume for the committed recovery time.' },
+      },
+      {
+        short: 'Tags & alarms',
+        title: 'Tag + alarm design: the contract between equipment and SCADA — and every alarm needs an action',
+        body: [
+          'Now we design the SCADA part. The <b>tag table</b> (the <b>Tag count</b> metric): every variable has a unique name, type, unit and quality — <code>LT101.PV</code> (level, REAL), <code>P101.CMD</code> (pump command, BOOL), <code>V102.OP</code> (valve, REAL). Name things from the start: renaming after SCADA is live means editing hundreds of places.',
+          'The <b>alarm list</b> (the <b>Alarms</b> metric): every alarm is tied to a threshold and a concrete action — "level > 90% → stop pump" (HIH), "level < 20% → alarm, shed load" (LOP), "pump not running when demanded" (motor). An alarm with no action is a decorative sign. And every alarm needs an <b>owner</b>: which shift must handle it, and within how long.',
+        ],
+        callout: { text: '<b>Alarm = condition + action + owner + deadline</b>. Drop one of the four and the system will either false-alarm or nobody acts — both are waste.' },
+      },
+      {
+        short: 'Verification',
+        title: 'Verify the design in simulation before spending money: the pump-loss scenario',
+        body: [
+          'A design is not trusted until it runs a bad scenario. Here: the <b>pump-loss scenario</b> — the main pump dies permanently at second 10 (the PLC does not know and keeps issuing commands). With <b>one pump</b>, the level falls from 80%: it hits the LO threshold of 40% after <b>~71 s</b> and nothing saves it — 70 seconds is this design\'s "survival time". With <b>two pumps and auto-standby</b>: right when the level hits LO, the standby pump <b>cuts in by itself</b> — the level turns back up, the peak holds at 80%, the system survives.',
+          'That is why "seconds of survival" belongs in the <b>design requirements table</b> from the start, instead of being calculated after an incident: tank volume (70 s of reserve), standby policy (auto cut-in or call a person), and the load-shedding interlock — all three come from one scenario.',
+        ],
+        callout: { text: '<b>Simulation is a design verification tool, not decoration</b>: run power-loss, pump-loss and valve-loss scenarios and measure "seconds of survival" — that number decides tank volume and whether a VFD is needed.' },
+      },
+      {
+        short: 'Beautiful drawings',
+        title: 'Pitfall: handing over beautiful drawings — missing what will break at runtime',
+        body: [
+          'P&ID drawings and panel layouts can be perfect while the system still fails at runtime, because these are usually left out: <b>(1)</b> the fail-safe state of each device on power loss (pump OFF, drain valve OPEN — opposite!); <b>(2)</b> MAN/AUTO switch points and who is allowed to use them; <b>(3)</b> poll cycle and timeout — anything that needs 100 ms should not be set to 1 s; <b>(4)</b> historical data: what to keep, for how long, at what resolution.',
+          'The question that saves the documentation: <b>"in this drawing, what happens if power fails at 3 a.m.?"</b>. If the diagram cannot answer it, the drawing is not finished.',
+        ],
+        callout: { text: '<b>Handover is not delivering files — it is transferring decision authority</b>: the receiver must know what the system will do when it fails, and whether automation is safer than manual operation.' },
+      },
+    ],
+  },
 }

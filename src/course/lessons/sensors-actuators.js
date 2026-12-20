@@ -157,4 +157,58 @@ export default {
       scene: sceneOf, metrics: metrics('level', 'output', 'flow', 'line'),
     },
   ],
+  en: {
+    goals: [
+      'Sensors turn physical state into signals: LSL (level), BPS (bottle proximity), pressure switch',
+      'Actuators turn outputs into motion: pump, valve, motor — blind and absolutely obedient',
+      'A dead sensor → the PLC decides wrong; a command with no feedback cannot be known to be right or wrong',
+    ],
+    steps: [
+      {
+        short: 'PLC has no eyes',
+        title: 'The PLC is blind: it only sees signals',
+        body: [
+          'The PLC cannot see water or bottles. Everything it knows about the physical world comes through <b>sensors</b> — devices that turn physical state into electrical signals. This scene has two: <span class="term">LSL</span>, the level switch on tank T101, and <span class="term">BPS</span>, an infrared proximity sensor at the filling station — 1 when a bottle passes. (There is also a pressure switch on the pipe, same principle: physical → signal.)',
+          'Look at the metrics: <b>LSL signal</b> always equals <b>Tank level</b> — the sensor is reporting the truth to the PLC. On the output side, <b>pump P101</b>, <b>valve V102</b> and <b>motor C101</b> are <b>actuators</b>: they turn signals into water flow, opening angle, motion. Right now there is no rule — the PLC receives signals but nobody gives a command, and the level keeps falling.',
+        ],
+        callout: { text: '<b>Sensor</b> = physical → signal (input). <b>Actuator</b> = signal → motion (output). The PLC sits in the middle, able to talk to both sides only through signal wires.' },
+      },
+      {
+        short: 'Closed loop',
+        title: 'Sensor → PLC → actuator: the first closed loop',
+        body: [
+          'Now write a rule for the PLC — but the rule may only read <b>signals</b>, never touch the tank: <code>IF LSL &lt; 35% THEN Q0.0 := ON</code>. Q0.0 is the output that powers pump P101.',
+          'The tank starts at 25%: LSL reports below threshold → the PLC energizes Q0.0 (watch the packet run along the PLC→P101 wire) → the pump runs → the level rises → LSL reports a new number. Above 75% → Q0.0 OFF, the pump stops, the level falls to 35% and the cycle repeats. On at the low threshold, off at the high threshold — that gap is <span class="term">hysteresis</span>, covered in more detail in module 02.',
+        ],
+        callout: { text: '<b>Closed loop</b>: the actuator changes the physical world → the sensor measures that physical world again → the PLC decides next. The PLC never sees "water level" — it only sees the number LSL sends up.' },
+      },
+      {
+        short: 'Blind servant',
+        title: 'Actuator: does whatever the output says — even if it wrecks the plant',
+        body: [
+          'Suppose output Q0.0 is <i>stuck ON</i> — a welded relay contact, or someone hardcoded <code>Q0.0 := ON</code> in the program. Pump P101 runs. And it <b>never stops on its own</b>: the pump does not know if the tank is full or empty, it only amplifies the output signal into water flow.',
+          'LSL still faithfully reports 100% — but the actuator has no ears. The level reaches the top, water spills onto the floor, and the <b>Spill</b> metric counts every liter measured directly from the simulation. The same goes for the valve: a 100% command means 100% open. And the motor: a RUN command means run.',
+        ],
+        callout: { text: '<b>An actuator has no opinion</b>. All the intelligence must live in the sensors + PLC logic; the final control device only amplifies a command into motion.' },
+      },
+      {
+        short: 'Dead sensor',
+        title: 'LSL dead at 0% — the PLC believes the tank is empty and overfills it',
+        body: [
+          'This time the failure is on the <b>input signal</b> side: LSL is disconnected from the start — the signal freezes at 0%, the classic <i>flatline</i> of a dead sensor. The PLC sees 0% and follows the rule perfectly: tank "empty" → turn on the pump; 0% &lt; LL 15% → block the filling line too.',
+          'Two decisions, two mistakes, because there is only one source of information: the real tank is 50% full but the PLC has no way to know. The level rises to the top and water spills — while the screen still shows "signal 0%". SCADA draws <b>signals</b>, not reality.',
+        ],
+        callout: { text: '<b>Signal ≠ physical truth</b>. One dead sensor makes every decision after it wrong. That is why you need a watchdog, signal quality checks, and cross-checking multiple sources (module 07).' },
+      },
+      {
+        short: 'Command ON, no water flows',
+        title: 'Output ON but no feedback — nobody knows the command took effect',
+        body: [
+          'The opposite direction: the input sensor is fine, but the <b>pump coupling</b> is broken — the pump is powered, the rotor spins, but not a drop moves (the <b>Flow</b> metric = 0.0 L/s even though <b>Output</b> = ON).',
+          'The level drops below 35% → the PLC "turns on the pump" — the command is out, the PLC is done and keeps believing the command worked. There is no <span class="term">flow switch</span> on the pipe to confirm water is actually flowing, so nobody detects it. The level keeps falling, reaches LL, the PLC stops the line — the whole production line stops because of a broken shaft the system cannot see.',
+        ],
+        callout: { text: '<b>Command ≠ result</b>. Important actuators need feedback sensors: a flow switch, a valve position switch, an auxiliary contact on the contactor. Without a checking eye on the output, the control loop is only half complete.' },
+      },
+    ],
+  },
 }
