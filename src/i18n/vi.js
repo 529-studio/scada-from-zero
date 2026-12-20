@@ -45,7 +45,7 @@ export default {
   chapters: { problem: 'Vấn đề', solution: 'Giải pháp', technique: 'Kỹ thuật', pitfall: 'Cạm bẫy' },
   metrics: {
     level: 'Mức bình', pump: 'Bơm', scan: 'Chu kỳ scan', scans: 'Số scan',
-    flow: 'Lưu lượng', alarms: 'Báo động', mode: 'Chế độ', errors: 'Tràn/cạn',
+    flow: 'Lưu lượng', valve: 'Độ mở thực', alarms: 'Báo động', mode: 'Chế độ', errors: 'Tràn/cạn',
     line: 'Dây chuyền', bottles: 'Số chai', capping: 'Ghép nắp',
     setpoint: 'Đích', target: 'Mục tiêu', output: 'Ngõ ra', error: 'Lỗi', demand: 'Nhu cầu',
     peak: 'Đỉnh', integral: 'Tích phân',
@@ -86,7 +86,7 @@ export default {
     title: 'Sandbox: nhà máy của bạn',
     intro: 'Tự tay lái trạm cấp nước: bật/tắt bơm, mở van, đổi dải điều khiển, rồi tiêm sự cố (kẹt rơ-le, chết bơm, kẹt cảm biến, kẹt van) để xem hệ thống phản ứng. Không có đáp án đúng — chỉ có số đo.',
     mode: 'Chế độ', auto: 'Tự động (PLC)', manual: 'Thủ công',
-    pump: 'Bơm P101', valve: 'Độ mở van V102',
+    pump: 'Bơm P101', valve: 'Lệnh mở van V102',
     lo: 'Ngưỡng dưới LO', hi: 'Ngưỡng trên HI',
     faults: 'Tiêm sự cố',
     relayStuck: 'Kẹt rơ-le', pumpDead: 'Bơm chết', sensorStuck: 'Kẹt cảm biến', valveStuck: 'Kẹt van',

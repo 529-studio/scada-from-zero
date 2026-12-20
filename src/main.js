@@ -41,7 +41,7 @@ function headerHtml(route) {
   const learn = route === 'map' || route === 'lesson'
   return `<header class="app-header">
     ${route === 'lesson' ? `<button class="tool-btn icon-btn menu-btn" id="menu-btn" aria-label="${esc(T.menuTitle)}" title="${esc(T.menuTitle)}" aria-controls="sidebar" aria-expanded="false">${ICON_MENU}</button>` : ''}
-    <a class="brand" href="#/">
+    <a class="brand" href="#/" aria-label="${esc(T.brand)}">
       ${CUBE}
       <span class="brand__text">
         <span class="brand__name">${esc(T.brand)}</span>
@@ -60,17 +60,28 @@ function headerHtml(route) {
 }
 
 // Mobile TOC drawer: one controller owns aria-expanded, inert background,
-// focus move/restore and the Tab trap; Escape closes it.
+// focus move/restore and the Tab trap; Escape closes it. Below 1100px the
+// sidebar is off-canvas, so it must also be inert/hidden while closed and
+// when the viewport crosses back to desktop the open drawer must be reset.
 let menuReturnFocus = null
+const mobileMenu = typeof matchMedia !== 'undefined' ? matchMedia('(max-width: 1100px)') : null
 const menuFocusables = root => [...root.querySelectorAll('a[href],button:not([disabled]),summary,input:not([disabled]),[tabindex]:not([tabindex="-1"])')]
   .filter(el => el.getClientRects().length > 0)
 
-function setMenuOpen(open) {
+function setMenuOpen(open, restoreFocus = true) {
   const layout = $('#lesson-layout')
   if (!layout) return
   const isOpen = layout.classList.contains('is-menu-open')
-  if (open === isOpen) return
   const btn = $('#menu-btn'), side = $('#sidebar')
+  const mobile = !!mobileMenu?.matches
+  // Keep the off-canvas panel out of the Tab order / accessibility tree even
+  // when it is merely translated off screen.
+  if (side) {
+    side.toggleAttribute('inert', mobile && !open)
+    if (mobile && !open) side.setAttribute('aria-hidden', 'true')
+    else side.removeAttribute('aria-hidden')
+  }
+  if (open === isOpen) return
   if (open) menuReturnFocus = document.activeElement
   layout.classList.toggle('is-menu-open', open)
   btn?.setAttribute('aria-expanded', String(open))
@@ -79,8 +90,22 @@ function setMenuOpen(open) {
     if (el) el.toggleAttribute('inert', open)
   }
   if (open) (side?.querySelector('.sidebar__back') ?? menuFocusables(side)[0])?.focus()
-  else if (menuReturnFocus) { menuReturnFocus.focus?.(); menuReturnFocus = null }
+  else if (restoreFocus && menuReturnFocus) { menuReturnFocus.focus?.(); menuReturnFocus = null }
 }
+
+function syncMenuViewport() {
+  const layout = $('#lesson-layout')
+  if (!layout) return
+  if (!mobileMenu?.matches) {
+    setMenuOpen(false, false)
+    const side = $('#sidebar')
+    side?.removeAttribute('inert')
+    side?.removeAttribute('aria-hidden')
+  } else {
+    setMenuOpen(false, false)
+  }
+}
+mobileMenu?.addEventListener?.('change', syncMenuViewport)
 
 addEventListener('keydown', e => {
   const layout = document.querySelector('#lesson-layout.is-menu-open')
@@ -120,6 +145,7 @@ function wireHeader() {
   if (menu) {
     menu.onclick = () => setMenuOpen(!$('#lesson-layout')?.classList.contains('is-menu-open'))
   }
+  syncMenuViewport()
 }
 
 // CSP has no 'unsafe-inline' for styles: progress rings/bars get their dynamic
@@ -675,6 +701,10 @@ function renderLesson(id) {
 }
 
 // ─── sandbox (S4: free-play plant) ───────────────────────────────────────────
+// The plant world survives a UI re-render (language switch, route bounce) so
+// the learner's manual state, level, spills and counters are not reset.
+let sandboxWorld = null
+
 function renderSandbox() {
   const T = t()
   if (renderSandbox._cleanup) renderSandbox._cleanup()
@@ -707,7 +737,7 @@ function renderSandbox() {
             </div>
             <div class="sb-group">
               <label class="sb-label" for="sb-lo">${esc(T.sb.lo)} <span id="sb-lo-v" aria-live="polite"></span></label>
-              <input type="range" id="sb-lo" min="5" max="90" step="5">
+              <input type="range" id="sb-lo" min="5" max="85" step="5">
               <label class="sb-label" for="sb-hi">${esc(T.sb.hi)} <span id="sb-hi-v" aria-live="polite"></span></label>
               <input type="range" id="sb-hi" min="10" max="95" step="5">
             </div>
@@ -749,7 +779,8 @@ function renderSandbox() {
   wireHeader()
 
   const scene = new Scene($('#sim'))
-  let world = makeSandbox()
+  let world = sandboxWorld ?? makeSandbox()
+  sandboxWorld = world
   let raf, running = true, lastT = 0
   let uiKey = ''
   let lastMetricsKey = '', lastMetricsJson = ''
@@ -810,7 +841,7 @@ function renderSandbox() {
       syncControls()
     }
   $('#sb-reset').onclick = () => {
-    world = makeSandbox()
+    world = sandboxWorld = makeSandbox()
     uiKey = ''
     lastMetricsKey = ''
     lastMetricsJson = ''

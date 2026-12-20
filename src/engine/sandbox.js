@@ -135,13 +135,14 @@ export function applyControl(world, patch = {}) {
 }
 
 export function sandboxMetrics(w) {
-  const T = w.byName('T101'), P = w.byName('P101'), S = w.byName('SPILL'), H = w.byName('HMI'), sb = w.sb
+  const T = w.byName('T101'), P = w.byName('P101'), V = w.byName('V102'), S = w.byName('SPILL'), H = w.byName('HMI'), sb = w.sb
   const net = T.inflow - T.outflow
   const lvl = Math.round(T.level * 100)
   return [
     { k: 'level', v: `${lvl}%`, cls: lvl >= 90 || lvl <= 10 ? 'bad' : '' },
     { k: 'pump', v: P.running ? 'ON' : 'OFF', cls: P.running ? 'good' : '' },
     { k: 'flow', v: `${net >= 0 ? '+' : ''}${net.toFixed(1)} L/s` },
+    { k: 'valve', v: `${Math.round(V.open)}%`, cls: sb.valveStuck ? 'bad' : '' },
     { k: 'mode', v: sb.mode === 'auto' ? 'AUTO' : 'MAN' },
     { k: 'inband', v: H.total > 0 ? `${Math.round((H.inBand / H.total) * 100)}%` : '—', cls: H.total > 1 && H.inBand / H.total > 0.9 ? 'good' : '' },
     { k: 'spill', v: `${S.spilled.toFixed(1)} L`, cls: S.spilled > 0.5 ? 'bad' : '' },

@@ -45,7 +45,7 @@ export default {
   chapters: { problem: 'Problem', solution: 'Solution', technique: 'Technique', pitfall: 'Pitfall' },
   metrics: {
     level: 'Tank level', pump: 'Pump', scan: 'Scan time', scans: 'Scans',
-    flow: 'Flow', alarms: 'Alarms', mode: 'Mode', errors: 'Spills',
+    flow: 'Flow', valve: 'Actual opening', alarms: 'Alarms', mode: 'Mode', errors: 'Spills',
     line: 'Line', bottles: 'Bottles', capping: 'Capping',
     setpoint: 'Setpoint', target: 'Target', output: 'Output', error: 'Error', demand: 'Demand',
     peak: 'Peak', integral: 'Integral',
@@ -86,7 +86,7 @@ export default {
     title: 'Sandbox: your own plant',
     intro: 'Drive the water station yourself: toggle the pump, open the valve, move the control band, then inject faults (stuck relay, dead pump, stuck sensor, stuck valve) and watch the system react. No right answer — only measurements.',
     mode: 'Mode', auto: 'Auto (PLC)', manual: 'Manual',
-    pump: 'Pump P101', valve: 'Valve V102 opening',
+    pump: 'Pump P101', valve: 'Valve command V102',
     lo: 'Low threshold LO', hi: 'High threshold HI',
     faults: 'Inject faults',
     relayStuck: 'Stuck relay', pumpDead: 'Dead pump', sensorStuck: 'Stuck sensor', valveStuck: 'Stuck valve',

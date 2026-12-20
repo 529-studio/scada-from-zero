@@ -335,7 +335,7 @@ code { font: .9em var(--mono); background: color-mix(in srgb, var(--ink) 7%, tra
   transition: background .14s, color .14s;
 }
 .mod__lesson:hover { background: var(--accent-wash-2); }
-.mod__lesson.is-done .mod__lesson-num { background: var(--good-bg); color: var(--good); }
+.mod__lesson.is-done .mod__lesson-num { background: var(--good-bg); color: var(--good-text); }
 .mod__lesson.is-locked { color: var(--ink-faint); pointer-events: none; }
 .mod__lesson-num {
   flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px;
@@ -664,6 +664,9 @@ code { font: .9em var(--mono); background: color-mix(in srgb, var(--ink) 7%, tra
   -webkit-appearance: none; appearance: none; width: 100%; height: 6px;
   margin: 2px 0 12px; border-radius: 999px; background: var(--sb-track); outline: none;
 }
+.sb-side input[type='range']:focus-visible {
+  outline: 2px solid var(--accent-ink); outline-offset: 2px;
+}
 .sb-side input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%;
   background: var(--accent); border: 2px solid var(--surface);
@@ -804,11 +807,11 @@ code { font: .9em var(--mono); background: color-mix(in srgb, var(--ink) 7%, tra
   .sidebar {
     position: fixed; top: var(--header-h); bottom: 0; left: 0; z-index: 90;
     width: min(320px, 86vw); border-right: 1px solid var(--line);
-    background: var(--surface); transform: translateX(-105%);
+    background: var(--surface); transform: translateX(-105%); visibility: hidden;
     transition: transform .24s cubic-bezier(.22, .75, .3, 1);
     box-shadow: 14px 0 34px -20px rgba(60, 30, 10, .4);
   }
-  .lesson-layout.is-menu-open .sidebar { transform: translateX(0); }
+  .lesson-layout.is-menu-open .sidebar { transform: translateX(0); visibility: visible; }
   .scrim {
     display: block; position: fixed; inset: var(--header-h) 0 0 0; z-index: 85;
     background: rgba(32, 16, 6, .38); opacity: 0; pointer-events: none;
