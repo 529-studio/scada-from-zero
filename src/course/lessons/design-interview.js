@@ -4,6 +4,7 @@
 // Mỗi "câu trả lời mẫu" gắn với mô phỏng đo được: kịch bản hỏng chạy ra số.
 // Mọi số liệu đo trực tiếp từ mô phỏng — không hardcode.
 import { World, tank, pump, valve, plc, processLine, conveyor, filler, hysteresisLogic, resetIds, uid } from '../../engine/sim.js'
+import { isEn, pick } from '../lang.js'
 
 const spillMeter = ({ tankName = 'T101', pumpName = 'P101' } = {}) => ({
   kind: 'spillMeter', id: uid(), name: 'SPILL', spilled: 0,
@@ -97,7 +98,7 @@ const sceneOf = w => ({
     { id: 'V102', type: 'valve', gx: 0.5, gy: 2, label: 'V102 demand' },
     { id: 'P101', type: 'pump', gx: -3, gy: -2.2, label: 'Pump P101' },
     { id: 'PLC', type: 'plc', gx: -1, gy: -3, label: 'PLC' },
-    { id: 'SCORE', type: 'hmi', gx: 1.5, gy: -3.4, label: 'Thiết kế: đánh giá' },
+    { id: 'SCORE', type: 'hmi', gx: 1.5, gy: -3.4, label: pick('Thiết kế: đánh giá', 'Design: assessment') },
   ].filter(e => w.byName(e.id)),
   links: [
     { from: 'P101', to: 'T101', kind: 'pipe', when: w2 => !!w2.byName('P101')?.running },
@@ -181,4 +182,58 @@ export default {
       scene: sceneOf, metrics: w => [METRIC.level(w), METRIC.pump(w), METRIC.score(w)],
     },
   ],
+  en: {
+    goals: [
+      'Answer with a framework: requirements → numbers → architecture → failure scenarios → handover',
+      '"What if the relay sticks?" — the question that separates junior from senior',
+      'A good enough answer = measurable on all four criteria, not just well spoken',
+    ],
+    steps: [
+      {
+        short: 'Answer framework',
+        title: 'A five-step framework for design questions: requirements → numbers → architecture → failure → handover',
+        body: [
+          'A typical interview question: "Design a SCADA system for a water station". A weak answer lists equipment names. A strong answer follows a framework: <b>(1) Requirements</b> — ask for the numbers (flow, tolerable power outage, who operates it); <b>(2) Numbers</b> — size pumps/tank/tags from the requirements; <b>(3) Architecture</b> — Purdue, tag list, alarm list; <b>(4) Failure scenarios</b> — power loss, pump loss, screen loss: a measurable answer for each; <b>(5) Handover</b> — documentation, testing, training.',
+          'This whole course is that framework broken into pieces. The <b>Design score</b> metric (out of 4: interlock, watchdog, redundancy, alarm) is how it is graded: <b>a good enough answer is a measurable answer</b>, not a well-delivered one.',
+        ],
+        callout: { text: '<b>An interview does not test knowledge — it tests how you think with missing information</b>. The interviewer judges you by the questions you ask back.' },
+      },
+      {
+        short: 'Q1: architecture',
+        title: 'Q1: "Draw the architecture" — Purdue, tags, alarms: answer with contracts, not pictures',
+        body: [
+          'How to answer: draw four layers (L1 PLC · L2 SCADA · L3 operations · L4 IT), and include the <b>data contract</b> right away: tag list (LT101.PV REAL, P101.CMD BOOL…), poll cycles (100 ms in the PLC, 1 s in SCADA), alarm list (threshold + action + owner). Ask back: "which data must be kept and for how long? who needs to see what, and how fast?"',
+          'In the simulation: the auto loop (hysteresis 40–80%) runs correctly — that is the <b>interlock</b> part of the design score. But <b>watchdog, redundancy and alarm</b> are still missing (the <b>Design score</b> metric = 1/4): a "decent" architecture answer still has to cover the other three parts.',
+        ],
+        callout: { text: '<b>Do not draw diagrams without numbers</b>: every block in the drawing must carry a poll cycle, a timeout, and an owner. A diagram without numbers is decoration.' },
+      },
+      {
+        short: 'Q2: if it fails',
+        title: 'Q2: "What if the output relay sticks?" — the question that separates junior from senior',
+        body: [
+          'The junior candidate: "the relay is high quality, so it rarely fails". The senior candidate: <b>"if it sticks, the logic cannot cut the output — so a hard interlock (float switch) must be wired in series with the contactor, independent of the PLC"</b>. Simulation: the relay sticks ON at second 0 (level 55%, auto loop still running) — the pump <b>never stops</b>, the level reaches the rim at <b>~24 s</b>, and the spill climbs — about <b>130 L</b> by second 90.',
+          'This is the module 06 lesson returning: software cannot switch off stuck hardware. A good enough answer must include an <b>independent protection layer</b> and state <b>each device\'s behaviour on power loss</b> — "de-energize-to-trip" is a two-word answer worth more than a whole slide deck.',
+        ],
+        callout: { text: '<b>Every "what if it fails?" question needs an independent layer</b>, not a reassurance about reliability. The second layer\'s reliability must not depend on the first.' },
+      },
+      {
+        short: 'Q3: screen loss',
+        title: 'Q3: "If SCADA dies, does the line stop?" — the correct answer is NO, with conditions',
+        body: [
+          'The classic trap question. Wrong answer: "yes, because losing monitoring is dangerous". Correct answer: <b>"no — the control loop lives in the PLC; SCADA dying only loses monitoring, and there must be a watchdog so someone knows it is gone"</b>. In the simulation: turn off the monitoring layer (no SCADA drawn), and the auto loop still holds the level at 40–80% — the process never notices.',
+          'The conditions that make that answer stand: interlock + E-stop in the PLC (module 06), local alarms at the HMI/beacon (not through SCADA), and an operating procedure for a blank screen. Someone who can separate <b>control</b> from <b>monitoring</b> understands Purdue for real — not just memorised the diagram.',
+        ],
+        callout: { text: '<b>"What if SCADA dies?" = a layer-boundary test question</b>. Whoever answers it in one tight sentence has actually operated a plant.' },
+      },
+      {
+        short: 'Full 4/4',
+        title: 'A good enough answer: interlock + watchdog + redundancy + alarm — 4/4 measurable',
+        body: [
+          'Put it together into a complete "verbal design": <b>(1) Interlock</b> in the PLC — a hard float switch in series with the contactor, module 06; <b>(2) Watchdog</b> at 3 s in SCADA + a fail-safe trip action — module 07; <b>(3) Redundancy</b> — duty-standby pumps, hot-standby PLC/server, auto-standby that cuts in when duty dies; <b>(4) Alarm</b> — threshold + action + owner, module 05. The <b>Design score</b> metric = <b>4/4</b>.',
+          'And every item has a number: survival time on pump loss (~70 s), watchdog timeout (3 s), failover time (~2 s), alarm thresholds (90/20%). <b>Design is the work of turning questions into numbers</b> — that is the entire content of these 9 modules.',
+        ],
+        callout: { text: '<b>The course ends, the profession begins: every system you design is one more pass through this framework</b> — with real numbers, real risk, and real operators. If you can measure it, you can hand it over.' },
+      },
+    ],
+  },
 }

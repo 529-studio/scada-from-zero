@@ -1,4 +1,6 @@
 export default {
+  docTitle: 'SCADA From Zero — interactive course',
+  metaDesc: 'An interactive SCADA course: every concept is an animated diagram you step through — plant, PLC, scan cycle, HMI, historian, alarms, from zero.',
   brand: 'SCADA From Zero',
   brandSub: 'Interactive course',
   navLearn: 'Learn',
@@ -96,9 +98,5 @@ export default {
     off: 'OFF',
     open: 'Open Sandbox',
     mapDesc: 'Drive the water station by hand: pump, valve, PLC, faults — no score',
-  },
-  lessons: {
-    'scan-cycle': { title: 'The scan cycle: Read — Think — Write' },
-    'tank-control': { title: 'Keeping a tank in band' },
   },
 }

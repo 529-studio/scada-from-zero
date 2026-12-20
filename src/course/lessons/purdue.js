@@ -6,6 +6,7 @@
 // IT-zone client "truy cập" từ tầng 4. Firewall mở sai → người IT ghi được
 // lệnh thật. Mọi số liệu đo trực tiếp từ mô phỏng.
 import { World, tank, pump, valve, plc, processLine, hysteresisLogic, resetIds, uid } from '../../engine/sim.js'
+import { isEn, pick } from '../lang.js'
 
 // ── lesson-local: SCADA server với "khách từ tầng IT" ───────────────────────
 // segMode: 'firewalled' | 'flat' — mạng phẳng cho phép ai ghi cũng được.
@@ -90,8 +91,8 @@ const sceneOf = w => ({
 const METRIC = {
   level: w => { const t = w.byName('T101'); return { k: 'level', v: `${Math.round(t.level * 100)}%`, cls: t.level >= 0.98 || t.level <= 0.02 ? 'bad' : '' } },
   pump: w => { const p = w.byName('P101'); return { k: 'pump', v: p.running ? 'ON' : 'OFF', cls: p.running ? 'good' : '' } },
-  itWrite: w => { const s = w.byName('SCADA'); return { k: 'itwrite', v: s.itWriteLanded != null ? 'VÀO NGÕ THẬT' : (s.itRejected != null ? 'Bị chặn' : '—'), cls: s.itWriteLanded != null ? 'bad' : 'good' } },
-  blast: w => { const r = w.byName('PROBE'); return { k: 'blast', v: r?.reached?.length ? `${r.reached.length} thiết bị` : '—', cls: (r?.reached?.length ?? 0) > 2 ? 'bad' : 'good' } },
+  itWrite: w => { const s = w.byName('SCADA'); return { k: 'itwrite', v: s.itWriteLanded != null ? pick('VÀO NGÕ THẬT', 'REACHED OUTPUT') : (s.itRejected != null ? pick('Bị chặn', 'Blocked') : '—'), cls: s.itWriteLanded != null ? 'bad' : 'good' } },
+  blast: w => { const r = w.byName('PROBE'); return { k: 'blast', v: r?.reached?.length ? (isEn() ? `${r.reached.length} devices` : `${r.reached.length} thiết bị`) : '—', cls: (r?.reached?.length ?? 0) > 2 ? 'bad' : 'good' } },
 }
 
 export default {
@@ -150,4 +151,49 @@ export default {
       scene: sceneOf, metrics: w => [METRIC.level(w), METRIC.pump(w), METRIC.blast(w)],
     },
   ],
+  en: {
+    goals: [
+      'Purdue: L0-1 devices, L2 supervision, L3 plant operations, L4-5 IT',
+      'The most important boundary is OT↔IT (3.5) — the firewall between two worlds',
+      'Pitfall: a flat network — one foothold = touching the real output',
+    ],
+    steps: [
+      {
+        short: 'Flat network',
+        title: 'One flat network segment: everything talks to everything',
+        body: [
+          'A small water station: the PLC keeps the level at 40–80% with the pump; SCADA polls every 1 s to draw the trend. In terms of "working", it is fine. But look at the network structure: <b>one flat segment</b> — an IT engineer\'s laptop plugged into the ground-floor switch immediately sees the HMI, SCADA, and the PLC\'s write port. No layers, no boundaries, no question of "who is allowed to talk to whom".',
+          'Metric <b>IT write</b> = <b>REACHED THE REAL OUTPUT</b>: at second 10 (level 60%, pump filling), a strange client sends a <b>pump stop</b> command — and the flat network accepts it like an operations command. The peak only reaches <b>~60%</b> instead of 80%: the process is being sabotaged underground with no alarm at all. The question for this lesson: which layers do we need, and which boundary must block what.',
+        ],
+        callout: { text: '<b>A flat network = every device is one device</b>. Security is only as strong as the weakest link — usually a contractor\'s laptop.' },
+      },
+      {
+        short: 'Purdue L0–L5',
+        title: 'The Purdue model: 6 layers, each with a role and a conversation rule',
+        body: [
+          '<span class="term">Purdue Enterprise Reference Architecture</span> splits the plant into layers: <b>L0</b> physical process (tank, pump, valve — metric <b>Tank level</b>), <b>L1</b> basic control (PLC scanning every 100 ms), <b>L2</b> local supervision (SCADA/HMI — polling every 1 s), <b>L3</b> plant operations (MES, production schedule), <b>L4/5</b> enterprise IT (ERP, email, internet).',
+          'In this step the network is layered: the same pump-stop command from the IT client → metric <b>IT write</b> = <b>Blocked</b>. The command is still logged (security sees someone knocking at the door), but the pump <b>keeps filling</b> and the level peaks at <b>~80%</b> as designed. That is the meaning of a boundary: <b>the IT layer has no language to talk to the devices</b>.',
+        ],
+        callout: { text: '<b>Purdue is not a network diagram — it is a contract of permissions</b>: each layer may only talk to its neighbour, and communication goes through a named control point.' },
+      },
+      {
+        short: 'The 3.5 boundary',
+        title: 'The OT/IT boundary (3.5): a DMZ, meaning "meet in the living room, never enter the bedroom"',
+        body: [
+          'The boundary between L3 (plant operations) and L4 (IT) is called the <span class="term">industrial DMZ</span> — the only place the two worlds exchange data: the historian pushes data up to ERP, patches come down through a broker machine, antivirus updates pass through a jump server. <b>No direct path</b>: no rule allows ERP to talk to the PLC.',
+          'In this simulation that boundary is why metric <b>IT write</b> = Blocked, not because of a "stronger PLC" but because of the <b>right place</b>. Real attacks (Stuxnet, next lesson) do not smash the boundary — they <i>walk through</i> it using a USB and the internal network, from a technician\'s machine into L1.',
+        ],
+        callout: { text: '<b>Design the DMZ around data flows, not devices</b>: list every pair of "who needs what from whom" and open only that pair. Everything else: deny by default.' },
+      },
+      {
+        short: 'One foothold',
+        title: 'Pitfall: a flat network — one foothold touches everything',
+        body: [
+          'Back to the flat network, but this time through the attacker\'s eyes: a single foothold (a USB on a technician\'s laptop, a contractor password, an IP camera with default ports open) — the probe measures the <b>blast radius</b>: from 1 machine it <b>reaches 5 locations</b> (metric <b>Blast radius</b>), including the PLC\'s write port.',
+          'With layers in place: the same foothold — the blast radius is only <b>1 location</b> (the layer it landed in). Segmentation does not prevent intrusion — it <b>limits how much value the attacker gets</b> and <b>buys time</b> to detect them. Safety is about the scope of damage, not about "never getting hacked".',
+        ],
+        callout: { text: '<b>Segmentation is not a wall — it is compartmentalisation</b>: the fire is not put out, but it does not spread to the next warehouse. Ask yourself about your current design: once one machine is compromised, what can the attacker see?' },
+      },
+    ],
+  },
 }

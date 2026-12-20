@@ -6,6 +6,7 @@
 // client treo trên server chết (màn hình đóng băng mà không ai biết).
 // Mọi số liệu đo trực tiếp từ mô phỏng — không hardcode.
 import { World, tank, pump, valve, sensor, resetIds, uid } from '../../engine/sim.js'
+import { isEn, pick } from '../lang.js'
 
 const pumpLine = ({ tankName = 'T101', pumpName = 'P101' } = {}) => ({
   kind: 'line', id: uid(), name: 'supply',
@@ -169,7 +170,7 @@ const METRIC = {
   level: w => { const t = w.byName('T101'); return { k: 'level', v: `${Math.round(t.level * 100)}%`, cls: t.level <= 0.15 ? 'bad' : '' } },
   server: w => { const c = w.byName('HMI'); return { k: 'server', v: c.active === 'A' ? 'Server A' : 'Server B (failover)', cls: c.active === 'B' ? 'good' : '' } },
   gap: w => { const c = w.byName('HMI'); const g = c.gapEnd != null ? (c.gapEnd - c.gapStart) : (c.gapStart != null ? (w.byName('SRV-A').alive ? 0 : c._failAt != null ? w.t - c._failAt : 0) : 0); return { k: 'gap', v: `${g.toFixed(1)} s`, cls: g > 1 ? 'bad' : 'good' } },
-  lost: w => { const c = w.byName('HMI'); return { k: 'lost', v: c.buffered ? '0 s (đã đệm)' : `${c.gapLost.toFixed(1)} s`, cls: c.buffered ? 'good' : (c.gapLost > 0 ? 'bad' : '') } },
+  lost: w => { const c = w.byName('HMI'); return { k: 'lost', v: c.buffered ? pick('0 s (đã đệm)', '0 s (buffered)') : `${c.gapLost.toFixed(1)} s`, cls: c.buffered ? 'good' : (c.gapLost > 0 ? 'bad' : '') } },
   pump: w => { const p = w.byName('P101'); return { k: 'pump', v: p.running ? 'ON' : 'OFF', cls: p.running ? '' : 'good' } },
 }
 
@@ -234,4 +235,49 @@ export default {
       metrics: w => [METRIC.level(w), METRIC.server(w), METRIC.gap(w), METRIC.pump(w)],
     },
   ],
+  en: {
+    goals: [
+      'Server A dies: the client fails over to B in ~2 s — monitoring does not stop',
+      'Client-side buffer: data from the dead window is not lost',
+      'Pitfall: no backup server — blank screen, blind operations',
+    ],
+    steps: [
+      {
+        short: 'One server',
+        title: 'One SCADA server: every screen in the plant hangs off a single box',
+        body: [
+          'The RTU publishes the level to Server A; the client (screen + supervisory logic) reads from A every 100 ms. The pump fills until the displayed level reaches 60% then stops (~16 s) — the monitoring loop works correctly on fresh data.',
+          'But the structure is a straight chain: RTU → A → client. <b>A dies = the whole plant goes blind</b>, even though the process keeps running. This is the top layer of the Purdue model — where earlier lessons placed a lot of trust.',
+        ],
+        callout: { text: '<b>A PLC runs without SCADA; SCADA cannot run without the PLC — and operations cannot run without SCADA</b>. Every layer needs its own answer to "what if I die?".' },
+      },
+      {
+        short: 'Failover',
+        title: 'Server A dies at second 10: the client detects it in 2 s and switches to B',
+        body: [
+          'The A/B server pair runs in sync; the client is connected to A. A dies at second 10 (level ~49%): the client waits out the <b>2 s timeout</b> with no reply from A → <b>switches to B</b> at <b>~12.2 s</b> (metric <b>Connected server</b> = B) — data flows again, the blind window is only <b>~2.1 s</b>, and the process never notices.',
+          'For this to work: <b>B must have the same data</b> (fed from the RTU like A) and <b>the client must know B exists</b> (backup configuration on the client side). Failover is the client\'s job, not the dead server\'s.',
+        ],
+        callout: { text: '<b>A backup server is only worth something when the client knows how to reach it</b>. Two green-light boxes on the rack are not redundancy — the client must be configured with both.' },
+      },
+      {
+        short: 'Store & forward',
+        title: 'Technique: store-and-forward — a 2 s dead window loses not a single sample',
+        body: [
+          'During the 2 s failover the RTU keeps publishing and <b>B keeps receiving</b> — no data is lost, the client just cannot see it yet. The client supports <span class="term">store-and-forward</span>: after connecting to B it <b>goes back to fetch the samples from the dead window</b> — metric <b>Lost</b> = <b>0 s (buffered)</b>. The trend on screen is seamless.',
+          'Without a buffer, the samples from those 2 s <b>vanish from the trend forever</b> — a data "hole" sitting exactly at the moment of the incident, when people most need to look back. Historians learned this lesson long ago: missing data at a time of crisis is the most expensive missing data.',
+        ],
+        callout: { text: '<b>Failover saves the screen; the buffer saves the data</b>. Two different mechanisms, two different problems — you need both.' },
+      },
+      {
+        short: 'No backup',
+        title: 'Pitfall: no Server B — the client hangs on the dead server and the screen freezes',
+        body: [
+          'Remove B: A dies at second 10 → the client waits for the timeout… then has nowhere to switch (metric <b>Connected server</b> = A forever). The value the client sees <b>freezes at 49%</b>, the supervisory logic stops working — the pump holds its last state and the level drifts freely to 100%.',
+          'The operator looks at the screen and sees "level 49%, all calm" — while in reality the tank is overflowing. A frozen screen that never turns into an alarm is <b>worse than a blank screen</b>: with a blank screen people call for help; with a frozen one they believe it.',
+        ],
+        callout: { text: '<b>The client must turn "server connection lost" into a red banner</b>, not a number standing still. A blind screen must look blind.' },
+      },
+    ],
+  },
 }

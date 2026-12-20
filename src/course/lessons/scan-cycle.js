@@ -118,4 +118,59 @@ export default {
       scene: sceneOf, metrics,
     },
   ],
+  en: {
+    goals: [
+      'The PLC does not run continuously — it repeats a 3-phase cycle',
+      'Read inputs → Think logic → Write outputs',
+      'The slower the cycle, the later the reaction to a fault',
+    ],
+    steps: [
+      {
+        short: 'Who is in control?',
+        title: 'One tank, one pump, one valve — and nobody coordinating',
+        body: [
+          'This is a small piece of the plant: pump <span class="term">P101</span> pushes water into tank <span class="term">T101</span>, and valve <span class="term">V102</span> drains it to the filling line. Who decides when the pump runs?',
+          'Only you — by hand. Watch what happens if the tank fills up and nobody turns off the pump.',
+        ],
+        callout: { text: 'Tank overflow = water on the floor = line stopped.' },
+      },
+      {
+        short: 'Tank overflow',
+        title: 'Nobody turns off the pump — the tank overflows',
+        body: [
+          'The level passes 90%… then overflows. In a real plant, this is when the <span class="term">alarm</span> sounds and the operator comes running.',
+          'So which device can "see" the level and decide in time? → The PLC.',
+        ],
+        callout: { text: '<b>PLC</b> (Programmable Logic Controller) is an industrial computer built to withstand vibration, dust, and heat — running 24/7 in a control cabinet.' },
+      },
+      {
+        short: 'The PLC steps in',
+        title: 'The PLC loops forever: Read → Think → Write',
+        body: [
+          'The PLC does not "observe continuously". It repeats a <span class="term">scan cycle</span> with 3 phases:',
+          '<b>1. Read</b> — snapshot every input: tank level, valve state.<br><b>2. Think</b> — run the program: <code>IF level &lt; 30% THEN turn pump ON</code>.<br><b>3. Write</b> — push commands to the outputs: start/stop the pump, open/close the valve.',
+          'Then repeat — here once per second. Watch the 3 phases on the PLC and the pump reacting right on time.',
+        ],
+        callout: { text: 'Between two Reads, the PLC is "blind" — it acts on the old snapshot. This is the source of many familiar incidents.' },
+      },
+      {
+        short: 'Faster scan',
+        title: '100 ms cycle — near-instant reaction',
+        body: [
+          'Cut the scan cycle to 100 ms: the pump switches on/off almost as soon as the level crosses a threshold. The tank stays within the 35–75% band.',
+          'But a fast scan = more CPU load. Real PLCs typically scan 1–10 ms for urgent logic, 100 ms–1 s for slow tasks.',
+        ],
+        callout: { text: 'The <b>Scan time</b> shown in the metrics is the configuration; the <i>actual</i> scan time also depends on program length.' },
+      },
+      {
+        short: 'Between two reads',
+        title: 'A fault happens "right while" the PLC is thinking',
+        body: [
+          'Now valve V102 is stuck closed (watch the packet stop): water still flows in but cannot get out. The PLC can only detect it on the <i>next</i> Read — up to 1 cycle of delay.',
+          'With a 100 ms cycle, the delay is negligible. With a 2 s cycle on a small tank, that is a whole puddle of water.',
+        ],
+        callout: { text: 'Every PLC reaction is delayed by at least 1 scan cycle. Safety design (E-stop, interlock) must account for this delay.' },
+      },
+    ],
+  },
 }

@@ -212,4 +212,58 @@ export default {
       metrics: w => [METRIC.level(w), METRIC.mA(w), METRIC.quality(w), METRIC.pump(w), METRIC.spill(w)],
     },
   ],
+  en: {
+    goals: [
+      'Broken wire at 0 mA: a naive PLC reads it as 0% → pump runs forever → overflow',
+      'Out-of-range must be detected (quality Bad) and the fail-safe action is to cut the pump',
+      'Power loss: de-energize-to-trip — pump OFF, supply valve fail-closed; "hold last value" is a deadly metaphor',
+    ],
+    steps: [
+      {
+        short: '4–20 mA loop',
+        title: 'A level sensor speaks in current: 4 mA = 0%, 20 mA = 100%',
+        body: [
+          'The level sensor is wired on a <span class="term">4–20 mA</span> loop: level 0% → 4 mA, 100% → 20 mA (each % = 0.16 mA). The PLC reads the current and converts it back to %. Here level 55% → <b>12.8 mA</b> — look at metric <b>mA</b> and <b>Quality</b> = Good.',
+          'Why not 0–20 mA? Because <b>4 mA is the live zero</b>: if you read exactly 0 mA there is certainly a fault (broken wire, sensor power loss) — not "level 0%". That is the foundation of this whole lesson: the signal loop must be able to report its own faults.',
+        ],
+        callout: { text: '<b>Live-zero</b>: the scale starts at 4 mA instead of 0 — so "loss of signal" and "value 0" are two different things. This is an important invention of instrumentation.' },
+      },
+      {
+        short: 'Broken wire',
+        title: 'Broken wire → 0 mA: naive PLC reads "level 0%" → pump runs forever → overflow',
+        body: [
+          'The signal wire breaks at second 0: the loop drops to <b>0 mA</b> (metric <b>mA</b> = 0.0, <b>Quality</b> = Bad). But this PLC does not check: it scales raw <code>(mA − 4)/16 × 100</code> → reads "<b>−25%</b>", clamps it to <b>0%</b> → "level low!" → pump <b>ON forever</b> (metric <b>Pump</b>).',
+          'The real level is 55% and rising <b>2.0%/s</b> — it hits the top at <b>~22.5 s</b>. The <b>Spill</b> metric climbs steadily: about <b>75 L</b> by second 60. The sensor has been screaming in the only language current knows (0 mA), and the PLC still does not listen.',
+        ],
+        callout: { text: '<b>0 mA ≠ 0%</b>. If the PLC has not been taught about out-of-range, a sensor fault turns into a reverse control command — and the protection layer itself becomes the cause of the incident.' },
+      },
+      {
+        short: 'Detection + fail-safe',
+        title: 'Out-of-range check: 0 mA → quality Bad → the safe action is to CUT the pump',
+        body: [
+          'Same broken wire, but the PLC checks: <code>&lt;3.6 mA = broken, &gt;21 mA = short</code>. The fault is detected immediately (metric <b>Quality</b> = Bad (underflow)) — and more importantly, the fail-safe action is to <b>cut the pump</b>, not to keep the last value. Metric <b>Pump</b> = OFF from second 0 of the fault.',
+          'Level holds at 55% (the 25% drain valve balances it) — metric <b>Spill</b> = 0 L. The incident goes from "45 L spilled" to "one alarm, fix the wire". The principle: <b>de-energize-to-trip</b> — when information is not trustworthy, de-energizing the output (pump OFF) is always the safe direction for a tank.',
+        ],
+        callout: { text: '<b>The fail-safe direction must be chosen for the process</b>: tank → supply pump OFF is safe. Fire-fighting line → the opposite direction. Do not use one answer for every device.' },
+      },
+      {
+        short: 'Power loss',
+        title: 'PLC power loss: outputs drop to 0 — pump OFF (right), fail-open supply valve (wrong)',
+        body: [
+          'The PLC loses power at second 10 (level ~75%): every output drops to the "de-energized" state — pump <b>OFF</b> (contactor opens). For a tank this is the <b>safe</b> direction: supply stops, and since the pump being OFF matches the drain valve flow, level <b>holds at ~75%</b> — no rise, no spill.',
+          'But change the valve: if the supply valve is <b>fail-open</b> (loss of power = opens fully) — "water keeps flowing in" with nobody in control: the valve opens 100%, and if the line is pressurized it fills forever. In this simulation the pump is already OFF so there is no spill — but remember: <b>each device\'s fail direction must be chosen deliberately</b> (fail-closed for supply valves, fail-open for drain valves), there is no universal default.',
+        ],
+        callout: { text: '<b>De-energize-to-trip</b>: loss of power or signal must bring the device to a safe state. That state is a design decision — draw it on paper for EVERY device.' },
+      },
+      {
+        short: 'Hold last value',
+        title: 'Pitfall: "hold last value" — the PLC hugs the old number and thinks all is well',
+        body: [
+          'A common "improvement": when quality is Bad, the PLC <b>keeps the last reading</b> (metric <b>Quality</b> = Good (held)) to keep things "smooth". Wire breaks at 55%: the PLC hugs 55% forever, hysteresis sees "in range" — the pump stays in its old state (ON).',
+          'The real level rises <b>2.0%/s</b> to the top at ~22.5 s and spills — metric <b>Spill</b> about <b>75 L</b> by second 60, while the PLC has no idea there is a fault. "Hold last value" turns a detectable fault into an invisible one: <b>worse than trusting 0 mA</b> — because now there is no trace left to suspect.',
+        ],
+        callout: { text: '<b>Holding the old value hides the fault</b>. Bad quality must lead to a safe action + an alarm, not to "freezing reality". If you must hold, add a timeout — when it expires, go fail-safe.' },
+      },
+    ],
+  },
 }

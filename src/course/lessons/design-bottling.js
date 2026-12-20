@@ -4,6 +4,7 @@
 // là bài toán cân nhịp: trạm chậm nhất quyết định throughput toàn dây.
 // Mọi số liệu đo trực tiếp từ mô phỏng — không hardcode.
 import { World, tank, pump, valve, plc, processLine, conveyor, filler, hysteresisLogic, resetIds } from '../../engine/sim.js'
+import { isEn, pick } from '../lang.js'
 
 const makeWorld = (cfg = {}) => {
   resetIds()
@@ -52,7 +53,7 @@ const metrics = w => {
     { k: 'level', v: `${Math.round(t.level * 100)}%`, cls: t.level <= 0.15 ? 'bad' : '' },
     { k: 'line', v: c.running ? 'RUN' : 'STOP', cls: c.running ? 'good' : '' },
     { k: 'bottles', v: `${c.filled}/${c.produced}` + (f.wasted ? ` (-${Math.round(f.wasted)}L)` : '') },
-    { k: 'rate2', v: `${rate.toFixed(0)} chai/phút`, cls: c.produced > 0 && c.filled < c.produced ? 'bad' : 'good' },
+    { k: 'rate2', v: isEn() ? `${rate.toFixed(0)} bottles/min` : `${rate.toFixed(0)} chai/phút`, cls: c.produced > 0 && c.filled < c.produced ? 'bad' : 'good' },
   ]
 }
 
@@ -112,4 +113,49 @@ export default {
       scene: sceneOf, metrics,
     },
   ],
+  en: {
+    goals: [
+      'Line balancing: the slowest station sets the throughput of the whole line',
+      'LL interlock: a dry tank stops the line — an intentional stop, and it must be designed',
+      'Scrap: a timer instead of position feedback = measurable product on the floor',
+    ],
+    steps: [
+      {
+        short: 'From sales numbers',
+        title: 'The "200 bottles/minute" requirement — which station decides that number?',
+        body: [
+          'The customer wants a line at 200 bottles/minute. Design starts with a division: 200/minute = <b>0.3 seconds per bottle</b> across the whole line — meaning stations must handle each bottle in 0.3 s or run several heads in parallel. In this small simulated line: the conveyor releases a bottle every 2.2 s, the filler doses 1 L per bottle → measured <b>~24 bottles/minute</b> (the <b>Line rate</b> metric).',
+          'The first line-balancing lesson: <b>you cannot "promise" 200 bottles/minute</b> if the slowest station (usually the filler or capper) only manages 24. Line rate = the rate of the slowest station, spread across the number of parallel heads — to reach 200 you need about 8 times the speed or 8 parallel heads.',
+        ],
+        callout: { text: '<b>Line throughput = slowest station rate × number of parallel heads</b>. To double it you double the machine heads — or make the slowest station faster.' },
+      },
+      {
+        short: 'Line balancing',
+        title: 'Tank + pump: supply must follow consumption, not hope',
+        body: [
+          'The filler "eats" 1 L per bottle — every 2.2 s, so <b>0.45 L/s</b> on average. The make-up pump supplies only <b>0.22 L/s</b> — half. The measured result: the tank level <b>falls steadily</b> (the <b>Tank level</b> metric) while the line keeps running — the source is being drained little by little.',
+          'This is the central sizing calculation: <b>source flow ≥ average consumption × safety factor</b>, plus enough tank volume for the "tank change / batch change" time without stopping the line. A wrong design here does not explode immediately — it makes the line stop "because it ran out of water" a few times per shift, and nobody knows why OEE is low.',
+        ],
+        callout: { text: '<b>Source sizing = average consumption × peak factor + reserve</b>. Take the peak factor from the real bottle take-off rate, not the nominal number in the catalogue.' },
+      },
+      {
+        short: 'LL interlock',
+        title: 'LL interlock: stopping the line on purpose — design the "safe stop" before you need it',
+        body: [
+          'The level hits <span class="term">LL</span> at 15%: the PLC stops the conveyor (the <b>Line</b> metric = STOP) — the filler stops "eating", the pump catches up, and once the level is back at 30% the line restarts by itself. Measured: the line stops at <b>~13 s</b>, repeating the stop–run cycle <b>~82 s</b> apart because supply is chronically short.',
+          'The design numbers: the gap between <b>LL (15%)</b> and <b>LLreset (30%)</b> is hysteresis — too narrow and the line chatters on/off, too wide and you give up too much volume to a dead zone. But the repeating <b>82 s</b> stop cycle is a reminder: the interlock is compensating for a wrong supply design — fix the supply (a bigger pump), do not celebrate that the interlock works well.',
+        ],
+        callout: { text: '<b>An interlock is not an "emergency stop button" — it is a design operating boundary</b>. Every interlock needs: threshold, action, recovery condition, and who may bypass it. An interlock that trips often = a faulty supply design.' },
+      },
+      {
+        short: 'Timer instead of sensor',
+        title: 'Measurable scrap: filling by time instead of position — half-filled bottles and product on the floor',
+        body: [
+          'Switch the filler to <span class="term">timer</span> mode: it doses every 2.9 s by the clock, whether or not a bottle is underneath. The <b>Bottles</b> metric shows the result: in 90 seconds, <b>12 full bottles / 36 bottles</b> — two thirds of the bottles through the line are underfilled, and <b>~18 L</b> of product goes on the floor (the <b>Bottles</b> metric counts it).',
+          'The scrap design calculation: every bad fill = <b>1 L of product + 1 bottle to wash again</b>. Eight hours of running means hundreds of litres lost — enough to pay for the position sensor for a year. Design rule: <b>every mechanical action must follow real position (feedback), not expected time</b>.',
+        ],
+        callout: { text: '<b>A timer is a clock-driven liar — a sensor is what actually looks</b>. The sensor always costs less than daily scrap.' },
+      },
+    ],
+  },
 }

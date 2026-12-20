@@ -238,4 +238,58 @@ export default {
       metrics: w => [METRIC.level(w), METRIC.sensor(w), METRIC.msgs(w), METRIC.staleness(w)],
     },
   ],
+  en: {
+    goals: [
+      'Polling: cycle = number of tags × time for 1 request — slow polling means SCADA sees stale data',
+      'RBE: send only when the change exceeds deadband + heartbeat — ~98% fewer messages on a steady signal',
+      'RBE storm trap: a signal flapping past deadband every scan → message storm as bad as polling',
+    ],
+    steps: [
+      {
+        short: 'Poll one by one',
+        title: 'Master polls each slave: 200 ms cycle — visible lag',
+        body: [
+          'On a serial link, SCADA (master) can\'t read the RTU\'s memory — it has to <b>ask each tag in turn</b>: ask tag 1, wait for reply, ask tag 2… Poll cycle = number of tags × time per request. Here 8 tags × 25 ms = <b>200 ms</b> — SCADA only touches the tank level 5 times per second.',
+          'The drain valve takes 0.39 L/s: level falls steadily at ~0.39%/s from 47%. Every time the true level drops below a whole-% boundary, the master has to wait for the next poll round to know — the <b>Observed lag</b> metric is the average of those intervals: about <b>half a cycle</b>, and at worst roughly one 200 ms cycle (plus at most one simulation tick). Also watch <b>Data age</b>: the age of SCADA\'s copy fluctuates between 0–100 ms at the 0.1 s simulation tick (ceiling is a full 200 ms cycle).',
+        ],
+        callout: { text: '<b>Poll cycle = tags × request time</b>. More tags means a slower poll cycle — data freshness follows tag count, not your wishes.' },
+      },
+      {
+        short: 'Poll faster',
+        title: 'Poll faster: lag drops in half — the price is double the messages',
+        body: [
+          'To make SCADA look "livelier": split the level tag into a short poll cycle — only 4 tags per round × 25 ms = <b>100 ms</b>. Observed lag drops proportionally: on average about <b>half</b> the old value.',
+          'But look at <b>Polling msg/s</b>: from 10 up to <b>20 msg/s</b> — double, because each cycle still pays 2 messages (request + reply) even when nothing changed. Polling faster buys freshness with <b>bandwidth</b> — with hundreds of real tags, this quickly runs out of link.',
+        ],
+        callout: { text: 'Real plants split polling into tiers: important tags poll fast, slow tags (ambient temperature) poll slowly — rarely can everything poll fast.' },
+      },
+      {
+        short: 'RBE',
+        title: 'Report-by-exception: send only when something changes',
+        body: [
+          'Flip the game: the slave watches its own value (scans every 100 ms) and <b>only sends when the change exceeds the 2% deadband</b> from the last send; plus one <span class="term">heartbeat</span> message every 10 s so the master knows it\'s alive.',
+          'Level falls 0.39%/s — it takes over 5 seconds to move a full 2%: RBE only speaks when the level changes, about <b>0.2 msg/s</b> (report every ~5.1 s; the 10 s heartbeat only steps in when the signal is steady) instead of 10. In return, the <b>Data age</b> metric grows to ~5 s between messages — SCADA accepts stale data, and the 10 s heartbeat is the upper bound on data age.',
+        ],
+        callout: { text: '<b>RBE = trade freshness for bandwidth</b>. For a signal that\'s steady 99% of the time, it\'s a bargain; the heartbeat decides the maximum staleness you accept.' },
+      },
+      {
+        short: 'Side by side',
+        title: 'Same signal, two protocols: ~98% saved',
+        body: [
+          'Same tank, same drain valve — but two paths in parallel: a polling master with 8 tags (200 ms cycle) and an RBE slave (2% deadband, 10 s heartbeat). Run for a while and compare the two metrics.',
+          '<b>Polling msg/s</b> sits at 10 — paying steadily even when nothing changes. <b>RBE msg/s</b> sits at ~0.2 — traffic only when data actually changes. The <b>Bandwidth saved</b> metric shows what RBE leaves on the table: about <b>98%</b> for a slow signal like this tank level.',
+        ],
+        callout: { text: 'RBE is the root of many modern protocols: OPC UA subscription, MQTT publish-on-change, SNMP trap — all are "don\'t ask, let me report".' },
+      },
+      {
+        short: 'RBE storm',
+        title: 'Trap: flapping signal — RBE turns into a message storm',
+        body: [
+          'Now the level sensor is noisy: the signal jumps ±3% around the true level (the <b>Sensor signal</b> metric) — and the noise flips sign exactly every 100 ms, i.e. <b>every slave scan</b> the value is more than the 2% deadband away from the last send. The slave sends immediately. Then sends again immediately.',
+          'Result: the <b>Messages/s</b> metric swells to <b>~10 msg/s</b> — matching the full 8-tag polling rate from the first step, ~45–50× the RBE rate on a steady signal. RBE on a flapping signal is no better than polling: the message storm eats all the bandwidth and drags an alarm storm behind it. Before enabling RBE: filter the signal, or pick a deadband wider than the noise amplitude.',
+        ],
+        callout: { text: '<b>Deadband must be larger than the noise</b>. A signal flapping past deadband every scan = message storm + alarm storm (module 05). If you can\'t filter it, go back to paced polling.' },
+      },
+    ],
+  },
 }

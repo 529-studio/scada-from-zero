@@ -122,4 +122,58 @@ export default {
       scene: sceneOf, metrics,
     },
   ],
+  en: {
+    goals: [
+      'A line = stations in series: fill → cap → case packing',
+      'Each station is a set of actuators coordinated by the PLC in rhythm',
+      'The tank feeds the filler — when water runs out, the whole line stops',
+    ],
+    steps: [
+      {
+        short: 'Hands cannot keep up',
+        title: 'Manual filling: slow and uneven',
+        body: [
+          'A soft drink plant needs to fill thousands of bottles per hour. By hand: one person holds the nozzle, one places the bottle, one puts on the cap — each bottle takes ~10 seconds and the level in every bottle is different.',
+          'Look at how an automated line replaces all three people: a <span class="term">conveyor</span> carries bottles past the stations, and each station does exactly one job.',
+        ],
+        callout: { text: '<b>A bottling line</b> is a chain of stations in series on a conveyor. Line speed = bottles/hour.' },
+      },
+      {
+        short: 'Conveyor runs',
+        title: 'Conveyor: the backbone of the line',
+        body: [
+          'Press run: <span class="term">C101</span> starts, empty bottles enter from the start of the line and drift past each station. This is only the "road", nothing is being done yet — but you can already see the first problem: if a bottle passes the filler too fast, it is not full yet.',
+          'Each station needs to know "when a bottle is in front of it" — that is the job of sensors + PLC, which you will see in the next step.',
+        ],
+        callout: { text: 'Real industrial conveyor speed: 20–80 m/min, which means hundreds of bottles per minute.' },
+      },
+      {
+        short: 'Filling station',
+        title: 'Filler: right level, right rhythm',
+        body: [
+          'The filling station <span class="term">F101</span> receives commands from the PLC: when the sensor sees a bottle in position, it opens the fill valve for the right <code>rhythm</code> and then closes it. The bottle leaves the station full.',
+          'Water comes from <b>T101</b> — pump P101 refills it continuously. Watch the tank level drop as the line runs: the filler "eats" more from the tank than the pump can replace.',
+        ],
+        callout: { text: 'If the tank runs dry mid-line → bottles get half-filled. A real plant has a low-level sensor (LL) that will SLOW DOWN or STOP the line before it runs dry.' },
+      },
+      {
+        short: 'Out of water',
+        title: 'Tank hits LL — the PLC stops the line',
+        body: [
+          'Now the tank starts at a low level and the pump refills slower than the filler draws. The level reaches <span class="term">LL</span> (level low 15%), and the PLC is forced to stop the conveyor — a deliberate stop, not a fault. Notice the <b>Line</b> metric switches to STOP when the level drops to ~15%.',
+          'This is the first time you see a <b>link between sections</b>: the tank level (module 02) decides how the line runs (module 01). SCADA is exactly what makes that link visible on one screen.',
+        ],
+        callout: { text: '<b>Interlock</b>: a condition "MUST NOT run if…". In this example: do not run the line when the tank < LL.' },
+      },
+      {
+        short: 'Forgot the sensor',
+        title: 'No position sensor: bottles are half-filled right away',
+        body: [
+          'Same line, but the filler doses by <i>time</i> instead of by <i>position</i> — water pours out before the bottle arrives, and the bottle in place stays empty.',
+          'Result: the <b>bottles</b> count goes up but the full-bottle rate is low. In a real plant, this is a classic PLC programming mistake: using a timer instead of <span class="term">position feedback</span> from a sensor.',
+        ],
+        callout: { text: 'Rule: a mechanical action must follow the real position (sensor), not the expected time.' },
+      },
+    ],
+  },
 }

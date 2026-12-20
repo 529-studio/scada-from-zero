@@ -4,6 +4,7 @@
 // phiên phải có chứng chỉ tin cậy + mã hoá. Tắt bảo mật → client lạ ghi được
 // lệnh thật. Mọi số liệu đo trực tiếp từ mô phỏng — không hardcode.
 import { World, tank, pump, valve, resetIds, uid } from '../../engine/sim.js'
+import { isEn, pick } from '../lang.js'
 
 const drainLine = ({ tankName = 'T101', valveName = 'V102', maxFlow = 1.0 } = {}) => ({
   kind: 'line', id: uid(), name: 'drain',
@@ -194,7 +195,7 @@ const sceneOf = () => ({
     { id: 'P101', type: 'pump', gx: -3, gy: -2.2, label: 'Pump P101' },
     { id: 'RTU', type: 'plc', gx: 0, gy: -3, label: 'OPC UA server · RTU' },
     { id: 'SCADA', type: 'hmi', gx: 3.5, gy: -3, label: 'SCADA · client' },
-    { id: 'ROGUE', type: 'hmi', gx: 6.5, gy: -1.5, label: 'Client lạ' },
+    { id: 'ROGUE', type: 'hmi', gx: 6.5, gy: -1.5, label: pick('Client lạ', 'Rogue client') },
   ],
   links: [
     { from: 'P101', to: 'T101', kind: 'pipe', when: w => !!w.byName('P101')?.running },
@@ -317,4 +318,49 @@ export default {
       metrics: w => [METRIC.level(w), METRIC.spill(w), METRIC.security(w), METRIC.pumpcmd(w), METRIC.rejected(w)],
     },
   ],
+  en: {
+    goals: [
+      'OPC UA exposes an object tree with names/types/units — browse by path, wrong node → BadNodeIdUnknown',
+      'Subscription + deadband send DataChange only when needed — far fewer messages than polling',
+      'Session security: trusted cert + Sign&Encrypt; security off → a rogue client can write real commands',
+    ],
+    steps: [
+      {
+        short: 'Address space',
+        title: 'OPC UA has no "register 40001" — it has an object tree',
+        body: [
+          'Modbus only gives you a number cell at address 0. OPC UA gives you a whole file-like <b>object tree</b>: <code>Objects → Plant → Tank T101 → Level</code> (Float, %, read-only), <code>Setpoint</code> (Float, %, read-write), <code>Pump P101 → RunCmd</code> (Bool, read-write). Each node has a <span class="term">NodeId</span>, data type, unit, and access rights — the client <b>browses</b> to discover rather than memorizing addresses.',
+          'The SCADA client browses node Level then reads it: <b>52.0%</b> — the number already carries its unit. But mistype the path <code>.../Tank T101/Levl</code> (missing the "e") and the server doesn\'t return garbage: it returns status <span class="term">BadNodeIdUnknown</span> — the <b>Bad node path</b> metric jumps up. Reading a bad node must report a clear error, never silently return 0.',
+        ],
+        callout: { text: '<b>Nodes have semantics, registers don\'t</b>. OPC UA carries type + unit + access rights — in return the client must understand the object tree and check the status code of every read.' },
+      },
+      {
+        short: 'Subscription',
+        title: 'Subscription: one monitored item instead of polling three tags every 200 ms',
+        body: [
+          'The old way: the client <b>polls</b> — every 200 ms it re-reads 3 tags (Level, Setpoint, RunCmd): 5 rounds/s × 3 tags × 2 messages (request + reply) = <b>30 msg/s</b>, even when nothing changes.',
+          'OPC UA flips it: the client creates a <b>monitored item</b> on node Level with <code>samplingInterval = 100 ms</code>, <code>deadband = 1%</code>. The server samples on its own and only sends a <span class="term">DataChange</span> when the value differs by at least 1% from the last send. The level is dropping steadily at 0.45%/s (drain valve 45%): only one message every ~2.2 seconds — around <b>0.4–0.5 DataChange/s</b> instead of 30 msg/s, and the <b>Bandwidth saved</b> metric is ~98–99% (by second 60 the tank is at 25%).',
+        ],
+        callout: { text: '<b>Subscription = let the server watch for you</b>. Deadband sets smoothness: small deadband tracks closely but sends more messages; large deadband is light but skips small swings.' },
+      },
+      {
+        short: 'Certificate & encryption',
+        title: 'OPC UA session: trusted cert + Sign&Encrypt — rogue client blocked',
+        body: [
+          'SCADA has a certificate in the server\'s trusted list and a <b>Sign&amp;Encrypt</b> session: it writes <code>RunCmd = true</code> at second 1 (really starts the pump) and <code>Setpoint = 70</code> at second 3 — both succeed.',
+          'The rogue client (ROGUE) has no trusted cert and tries to write <code>RunCmd</code> and <code>Setpoint</code> at seconds 2, 4, 6: every time the server returns <span class="term">BadSecurityChecksFailed</span> and changes nothing. The <b>Rejected</b> metric counts all 3; the pump only runs because of SCADA\'s valid command. Pump 1.0 L/s minus drain valve 0.45 L/s → level rises 0.55%/s from 52%.',
+        ],
+        callout: { text: '<b>Security is a handshake before any read/write</b>: trust the certificate + choose a SecurityMode with signing/encryption. Don\'t share one certificate across all clients — lose one machine and you lose all write access.' },
+      },
+      {
+        short: 'SecurityMode None',
+        title: 'Trap: turning off security "for easy connection" — rogue client starts the pump, tank overflows',
+        body: [
+          'Someone configures the server <b>SecurityMode = None</b> + allows anonymous for quick integration. Now the rogue client needs no certificate: it writes <code>RunCmd = true</code> (second 1) and <code>Setpoint = 100</code> (second 2) — the server accepts both, the <b>Rejected</b> metric stays 0.',
+          'The pump runs 2.0 L/s while the drain valve only takes 0.45 L/s → level rises <b>1.55%/s</b>. From 52%, the tank hits the 100% top after ~32 seconds and really overflows: by second 60 the <b>Spilled</b> metric is already ~43 L. No exception at all — because the server was configured to trust everyone.',
+        ],
+        callout: { text: '<b>OT operations don\'t have "anonymous for speed"</b>. Security off = an open door to writing physical commands. Minimum: Sign&Encrypt + trusted cert list + role-based write permissions.' },
+      },
+    ],
+  },
 }

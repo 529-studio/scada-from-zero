@@ -171,4 +171,58 @@ export default {
       scene: sceneOf, metrics: metrics('bottles', 'missed', 'poll', 'rate', 'level'),
     },
   ],
+  en: {
+    goals: [
+      'Tag = named variable + type + live value + quality',
+      'Poll slower than the event → missed events; poll ≥ 2–3× faster',
+      'Poll too fast × too many tags → flooded link',
+    ],
+    steps: [
+      {
+        short: 'What is a tag',
+        title: 'Tag: a name for every data point on the plant',
+        body: [
+          'This bottling line has a <span class="term">tag</span> table: every data point has a name, a type and a live value — <code>LT101</code> (tank level, REAL), <code>BPS</code> (bottle proximity sensor, BOOL), <code>P101</code> (pump running, BOOL), <code>C101_speed</code> (conveyor speed). The PLC updates the values every 100 ms scan; SCADA reads from this table and never touches the equipment.',
+          'And every tag has a <b>poll quality</b>: how often the client asks for it. The <b>Poll rate</b> metric is 500 ms — feels "fast". But look at the filling station: each bottle stays under <span class="term">BPS</span> for only ~0.4 seconds. The question for the whole lesson: with a 500 ms poll and a 0.4 s event, how many bottles do you catch?',
+        ],
+        callout: { text: '<b>Tag</b> = named variable + type (BOOL/INT/REAL) + live value + quality. SCADA reads tags; a tag is the contract between the PLC and the monitoring layer.' },
+      },
+      {
+        short: 'Poll 2 s',
+        title: 'Poll 2000 ms: missing nearly all the bottles',
+        body: [
+          'The client polls <code>BPS</code> every <b>2000 ms</b> — not rare in "budget" systems. A bottle passes the sensor in 0.4 s: the chance that a poll lands inside the bottle window is only ~0.4/2.0 = <b>20%</b>. Run for 90 seconds: <b>37</b> bottles pass the sensor, the poller catches only <b>8</b> — <b>29 bottles</b> slip by without the system ever knowing.',
+          'Compare the two metrics: <b>Bottles</b> (real = already left the line + still on the line, from the conveyor) and <b>Missed events</b> (real − counted by the poller). Fast event + slow poll = clean SCADA data while the truth has already moved on.',
+        ],
+        callout: { text: 'A slow poll does not make data "late" — it <b>erases</b> short events from the observable world. The trend still draws, numbers still update, but the truth is missing.' },
+      },
+      {
+        short: 'Poll 500 ms',
+        title: 'Poll 500 ms: catches most — but still not all',
+        body: [
+          'Drop the poll to <b>500 ms</b>: the 0.4 s bottle window now has a chance to land inside the next poll. The <b>Missed events</b> metric shrinks — over 90 seconds, 37 bottles pass the sensor, the poller catches <b>29</b> (78%): <i>most</i> of them, but 8 bottles still slip through between two polls.',
+          'This is the borderline zone: <b>works</b> but not <b>guaranteed</b>. A real system running like this "gets by" until one day the conveyor speeds up a little — and the data starts going quiet.',
+        ],
+        callout: { text: 'A poll only slightly shorter than the event = catching <i>most</i>, not <i>all</i>. To be sure, you need margin — see the next step.' },
+      },
+      {
+        short: '3× rule',
+        title: 'Rule: poll at least 2–3 times faster than the shortest event',
+        body: [
+          'Poll at <b>100 ms</b>: within a bottle\'s 0.4 s window, the poller visits <b>4 times</b> — no bottle escapes, the <b>Missed events</b> metric stays at 0. This is the practical industry rule: <code>poll ≤ (shortest event) / 3</code> — or the other way round, poll 2–3 times faster than the shortest event you <i>must</i> see.',
+          'Note the layer: the PLC still scans every 100 ms and <b>counts every bottle accurately on its own</b> (it sees BPS within its scan). We are talking about the speed of the <b>monitoring layer looking down</b> — SCADA does not need to run as fast as the PLC, but it must be faster than the event it promises to observe.',
+        ],
+        callout: { text: '<b>Rule of thumb</b>: f_poll ≥ 2–3 × f_event. The shortest event you must see decides the poll — not the habit "500 ms is the standard".' },
+      },
+      {
+        short: 'Flooded link',
+        title: 'Pitfall: fast poll × many tags = flooded link',
+        body: [
+          'The solution "poll 100 ms for everything" hits a wall: this client does not poll 1 tag — it polls the whole table at <b>3 tags per cycle</b> (LT101, BPS, P101). Message rate = poll rate × tag count: 10 polls/s × 3 tags = <b>30 tags/s</b> on one link. Multiply by 200 PLCs in the plant: 6,000 values/second — a real link will congest, responses lag, and every tag slows down together.',
+          'The fix is <span class="term">deadband + report-by-exception</span> (module 04): only send when the value changes beyond the threshold. A fast poll is only for the few fast-event tags — not for the whole table.',
+        ],
+        callout: { text: '<b>tags/sec = (1/poll) × tags per poll</b>. Before speeding up the poll, ask: how many tags ACTUALLY need to be fast? The rest should use deadband or RBE.' },
+      },
+    ],
+  },
 }

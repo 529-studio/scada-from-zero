@@ -1,5 +1,6 @@
 import './style.css'
-import { modules, findLesson, nextLesson } from './course/index.js'
+import { modules, findLesson, nextLesson, modTitle, lesTitle } from './course/index.js'
+import { localizeLesson } from './course/localize.js'
 import { progress } from './progress.js'
 import { Scene } from './engine/scene.js'
 import { rich, esc } from './engine/sanitize.js'
@@ -12,7 +13,10 @@ export { World, tank, pump, valve, plc, sensor, hysteresisLogic } from './engine
 import vi from './i18n/vi.js'
 import en from './i18n/en.js'
 
-const t = () => (document.documentElement.dataset.lang === 'en' ? en : vi)
+const lang = () => (document.documentElement.dataset.lang === 'en' ? 'en' : 'vi')
+const t = () => (lang() === 'en' ? en : vi)
+const mTitle = m => modTitle(m, lang())
+const lTitle = l => lesTitle(l, lang())
 const $ = s => document.querySelector(s)
 const app = $('#app')
 
@@ -157,6 +161,9 @@ function applyDynamicStyles() {
 
 // ─── boot ────────────────────────────────────────────────────────────────────
 function boot() {
+  const T0 = t()
+  document.title = T0.docTitle
+  document.querySelector('meta[name="description"]')?.setAttribute('content', T0.metaDesc)
   if (renderLesson?._cleanup) { renderLesson._cleanup(); renderLesson._cleanup = null }
   if (renderSandbox?._cleanup) { renderSandbox._cleanup(); renderSandbox._cleanup = null }
   const route = parseHash()
@@ -351,11 +358,11 @@ function renderMap() {
           <div class="mods">
             ${modules.map(m => {
               const mp = progress.modulePct(m)
-              return `<div class="mod" data-mod="${esc(m.id)}" role="button" tabindex="0" aria-label="${esc(m.title)}">
+              return `<div class="mod" data-mod="${esc(m.id)}" role="button" tabindex="0" aria-label="${esc(mTitle(m))}">
                 <div class="mod__head">
                   <div class="mod__num">${esc(m.num)}</div>
                   <div class="mod__titles">
-                    <h2>${esc(m.title)}</h2>
+                    <h2>${esc(mTitle(m))}</h2>
                     <div class="mod__meta">${m.lessons.filter(l => l.ready).length} ${esc(T.lessonsWord)}</div>
                   </div>
                   <div class="ring" data-p="${mp}"><span>${mp}%</span></div>
@@ -364,12 +371,12 @@ function renderMap() {
                   ${m.lessons.map((l, i) => l.ready
                     ? `<li><a class="mod__lesson${progress.done(l.id) ? ' is-done' : ''}" href="#/lesson/${esc(l.id)}">
                         <span class="mod__lesson-num">${i + 1}</span>
-                        <span class="mod__lesson-title">${esc(l.title)}</span>
+                        <span class="mod__lesson-title">${esc(lTitle(l))}</span>
                         <span class="mod__lesson-arrow">→</span>
                       </a></li>`
                     : `<li><span class="mod__lesson is-locked">
                         <span class="mod__lesson-num">${i + 1}</span>
-                        <span class="mod__lesson-title">${esc(l.title)}</span>
+                        <span class="mod__lesson-title">${esc(lTitle(l))}</span>
                       </span></li>`).join('')}
                 </ul>
               </div>`
@@ -430,18 +437,18 @@ function renderLesson(id) {
     return `<details class="toc-mod"${current ? ' open' : ''}>
       <summary>
         <span class="toc-mod__num">${esc(m.num)}</span>
-        <span class="toc-mod__title">${esc(m.title)}</span>
+        <span class="toc-mod__title">${esc(mTitle(m))}</span>
         <span class="toc-mod__pct">${mp}%</span>
       </summary>
       <ul class="toc-list">
         ${m.lessons.map(l => l.ready
           ? `<li><a class="toc-link${l.id === id ? ' is-current' : ''}${progress.done(l.id) ? ' is-done' : ''}" href="#/lesson/${esc(l.id)}"${l.id === id ? ' aria-current="page"' : ''}>
               <span class="toc-link__dot"></span>
-              <span class="toc-link__title">${esc(l.title)}</span>
+              <span class="toc-link__title">${esc(lTitle(l))}</span>
             </a></li>`
           : `<li class="toc-link is-locked">
               <span class="toc-link__dot"></span>
-              <span class="toc-link__title">${esc(l.title)}</span>
+              <span class="toc-link__title">${esc(lTitle(l))}</span>
             </li>`).join('')}
       </ul>
     </details>`
@@ -474,9 +481,9 @@ function renderLesson(id) {
           <div class="lesson-head">
             <div class="lesson-head__eyebrow">
               <span class="module-chip">${esc(T.modulesWord)} ${esc(meta.module.num)}</span>
-              <span>${esc(meta.module.title)}</span>
+              <span>${esc(mTitle(meta.module))}</span>
             </div>
-            <h1 class="lesson-title">${esc(meta.title)}</h1>
+            <h1 class="lesson-title">${esc(lTitle(meta))}</h1>
             <p class="lesson-summary">${esc(T.lessonSummary)}</p>
             <div class="lesson-meta">
               <span class="meta-chip" id="meta-minutes"></span>
@@ -518,7 +525,7 @@ function renderLesson(id) {
         <div class="lessonbar" id="lessonbar">
           <div class="lessonbar__meta">
             <span class="lessonbar__num">${esc(meta.module.num)}.${meta.index}</span>
-            <span class="lessonbar__title">${esc(meta.title)}</span>
+            <span class="lessonbar__title">${esc(lTitle(meta))}</span>
           </div>
           <div class="stepper" id="stepper" role="tablist" aria-label="${esc(T.stepNavTitle)}"></div>
           <div class="lessonbar__nav">
@@ -541,7 +548,7 @@ function renderLesson(id) {
     if (stale()) return
     if (!loaded) { go('#/map'); return }
     const L = loaded.default
-    lesson = L
+    lesson = localizeLesson(L, lang())
     const mm = $('#meta-minutes'), ml = $('#meta-level')
     if (mm) mm.textContent = `${L.minutes} ${T.minutes}`
     if (ml) ml.textContent = T[L.level] ?? L.level ?? T.beginner

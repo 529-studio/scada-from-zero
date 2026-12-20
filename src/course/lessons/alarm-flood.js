@@ -205,4 +205,58 @@ export default {
       metrics: w => [METRIC.per10min(w), METRIC.criticalDelay(w), METRIC.active(w), METRIC.level(w)],
     },
   ],
+  en: {
+    goals: [
+      'ISA-18.2: >10 alarms/10 min/operator = flood — one root event fans out into an alarm storm',
+      'First-out suppression: keep the root cause, block the consequences — the alarm quota is a resource',
+      'Flood hides the critical alarm: P1 ack delay balloons in the alarm storm — reduce noise to see the truth',
+    ],
+    steps: [
+      {
+        short: 'One event, six alarms',
+        title: 'Pump trips at second 10 — six alarms follow within 2 seconds',
+        body: [
+          'Pump P101 trips suddenly at <b>second 10</b>. That is <b>one</b> event — but the line falls over one piece at a time: flow drops (<span class="term">FLOW_LOW</span>), low level (<span class="term">LVL_LO</span>), low pressure, vibration, pump seal temperature, line stop — each ~0.3 s apart, 6 in <b>2 seconds</b>.',
+          'ISA-18.2 guidance: the target is <b>&lt;2 alarms/10 min</b> per operator, and <b>&gt;10</b> is a flood. The <b>Alarms/10 min</b> metric extrapolated from this storm: <b>70 alarms/10 min</b> — 7 times the flood threshold. Each one still takes 6 seconds to ACK: clearing this storm takes ~40 s, while the tank keeps draining.',
+        ],
+        callout: { text: '<b>A flood does not need many events</b> — one root event is enough to create a storm of consequences. The operator\'s quota: ~1 alarm every 5 minutes is what they can handle.' },
+      },
+      {
+        short: 'First-out',
+        title: 'First-out suppression: keep the root cause, block 5 consequences',
+        body: [
+          'Same trip, but the alarm manager has <b>first-out suppression</b>: the first one to sound (<span class="term">P101_TRIP</span> — the root cause) is kept, and the <b>5 consequences behind it are blocked</b> from the banner (the <b>Suppressed</b> metric = 5 — they are still in the event log, just not consuming the operator\'s "attention quota").',
+          'Result: the <b>Alarms/10 min</b> metric drops from 70 to <b>20</b> — one event, one alarm, one ACK (the <b>Suppressed</b> metric = 5 consequences no longer compete in the queue). The operator immediately sees the actual root cause: pump trip, everything else is an obvious consequence. The requirement: the design must <i>understand the causal relationships</i> between signals (flow drops because the pump tripped) — not just filter by time.',
+        ],
+        callout: { text: '<b>Suppress by cause, not by time</b>: block known consequences of a root event — but always let the root event through. Keep full logging at the lower layer.' },
+      },
+      {
+        short: 'Chattering',
+        title: 'Sensor chattering around the threshold: deadband + 3 s on-delay cleans it up',
+        body: [
+          'The level sensor sits at 31% — <b>too close to the threshold</b> <span class="term">LVL_LO 30%</span> — with ±3% noise: the signal flips 29% ↔ 34% <b>twice per second</b>, and every dip below the threshold would be another "low level!" event. If each one sounds: 2 alarms per second, 120 per minute — the banner turns into Christmas lights.',
+          'Two layers of fix: <b>deadband</b> (the signal must move far enough away from the threshold to count as "cleared") and <b>on-delay</b> — the condition must <i>hold continuously for 3 seconds</i> before sounding. With below-threshold phases lasting only 0.5 s, none of them holds for 3 s: the <b>Chattering</b> metric = 0 after a full minute. A real alarm (level drops deep and stays down) still sounds — just 3 seconds later.',
+        ],
+        callout: { text: '<b>A 3-second on-delay trades 3 seconds for clean, quiet operation</b>. Choose delay ≥ noise period × a few times; deadband ≥ noise amplitude. Real process alarms still get through.' },
+      },
+      {
+        short: 'No filtering',
+        title: 'Same noise, no filtering: dozens of alarms re-sounding every minute',
+        body: [
+          'Drop the on-delay (delay = 0): every flip below the threshold is an alarm — 2 per second. Run for 60 seconds: the <b>Chattering</b> metric = <b>60</b> — extrapolated to <b>Alarms/10 min</b> = <b>600</b>, 60 times the flood threshold, with no incident at all.',
+          'This is the most dangerous kind of flood because it is <i>constant</i>: operators get used to it, start pressing ACK reflexively (or worse, mute the whole banner) — and when they do, real alarms get muted too.',
+        ],
+        callout: { text: '<b>Chattering poisons operators\' "sensitivity"</b>. If an alarm sounds >2 times/hour, it needs a configuration fix — not to be endured.' },
+      },
+      {
+        short: 'Flood hides the critical alarm',
+        title: 'Flood masks the real alarm: P1 ACK delay soars',
+        body: [
+          'Put two things side by side: the alarm storm from the pump trip (7 alarms) and one real alarm — low level sounds at second 12.2 in the middle of the storm. A queue of 8 events × 6 s: the operator works in occurrence order, so the low-level alarm is last — ACK at <b>~60 s</b>, <b>47 s late</b> (the <b>Critical ack delay</b> metric). The tank level already hit <b>0%</b> long before — the tank drained dry in the pile of alarms nobody had time to look at.',
+          'The module\'s overall lesson: <b>reduce noise to see the truth</b> — first-out, deadband, on-delay, shelving (previous step) are not about "fewer alarms to look nice", but about making each remaining alarm deserve the attention of the person looking at it.',
+        ],
+        callout: { text: '<b>Flood makes real alarms lose their signal</b> — not because the system lacks alarms, but because it has too many. Every extra alarm added to the banner takes attention away from another alarm.' },
+      },
+    ],
+  },
 }

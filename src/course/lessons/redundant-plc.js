@@ -4,6 +4,7 @@
 // lên với state cũ/stale → hành vi lệch. Không có heartbeat primary → không
 // ai biết primary đã chết (silent failure). Mọi số liệu đo trực tiếp.
 import { World, tank, pump, valve, resetIds, uid, hysteresisLogic } from '../../engine/sim.js'
+import { isEn, pick } from '../lang.js'
 
 const pumpLine = ({ tankName = 'T101', pumpName = 'P101' } = {}) => ({
   kind: 'line', id: uid(), name: 'supply',
@@ -119,7 +120,7 @@ const sceneOf = () => ({
 const METRIC = {
   level: w => { const t = w.byName('T101'); return { k: 'level', v: `${Math.round(t.level * 100)}%`, cls: t.level <= 0.15 ? 'bad' : '' } },
   leader: w => { const r = w.byName('RED'); return { k: 'leader', v: r.primaryDown ? `PLC ${r.leader} (failover)` : 'PLC A (primary)', cls: r.primaryDown && r.bump == null ? 'bad' : 'good' } },
-  bump: w => { const r = w.byName('RED'); return { k: 'bump', v: r.bump == null ? '—' : (r.bump > 0 ? 'có giật' : 'liên tục'), cls: r.bump > 0 ? 'bad' : 'good' } },
+  bump: w => { const r = w.byName('RED'); return { k: 'bump', v: r.bump == null ? '—' : (r.bump > 0 ? pick('có giật', 'bump') : pick('liên tục', 'bumpless')), cls: r.bump > 0 ? 'bad' : 'good' } },
   pump: w => { const p = w.byName('P101'); return { k: 'pump', v: p.running ? 'ON' : 'OFF', cls: p.running ? '' : 'good' } },
 }
 
@@ -183,4 +184,49 @@ export default {
       metrics: w => [METRIC.level(w), METRIC.leader(w), METRIC.pump(w)],
     },
   ],
+  en: {
+    goals: [
+      'Primary dies: the hot-standby backup takes over and the process never notices',
+      'No state sync: the backup takes over with a stale decision → behaviour drifts',
+      'Pitfall: no heartbeat → the primary dies silently and the output stays frozen for good',
+    ],
+    steps: [
+      {
+        short: 'A single PLC',
+        title: 'One PLC: if it dies, control is lost — the obvious weakness of a single point of failure',
+        body: [
+          'PLC A runs hysteresis 40–80%: the pump fills to 80% then stops, and starts again when the drain brings the level back to 40% — a steady oscillation. But look at the structure: <b>a single device</b> between the sensor and the pump. If it dies → nobody gives the orders.',
+          'This is the classic <span class="term">single point of failure</span>. The question for this lesson: adding PLC B requires adding <i>what</i> — not just a second box.',
+        ],
+        callout: { text: '<b>Redundancy is not about buying more hardware — it is about designing the switch-over mechanism</b>: who knows who is alive, who holds the state, who has the right to write.' },
+      },
+      {
+        short: 'Hot standby',
+        title: 'Hot standby with sync: PLC A dies, B takes over in 0.5 s — the pump never notices',
+        body: [
+          'Two PLCs run in parallel, B syncs state on every scan. PLC A dies at second 10 (level ~49%, pump filling): the heartbeat is lost for <b>0.5 s</b> → B takes write authority at <b>~10.7 s</b> and continues with the same logic → the pump <b>keeps its exact state</b> (metric <b>Bump</b> = continuous), the level rises to 80% and then hysteresis stops the pump as usual.',
+          'The process never knows anything happened in the control cabinet. That is the goal of <span class="term">hot-standby redundancy</span>: <b>failover invisible to the process</b> — no stop, no bump, no one needs to intervene.',
+        ],
+        callout: { text: '<b>Three mandatory components of hot standby</b>: a heartbeat between the two PLCs, continuous state sync, and a write-authority mechanism (only ONE leader writes the output at any time).' },
+      },
+      {
+        short: 'Bumpless',
+        title: 'Technique: "bumpless" failover — why state sync is a prerequisite',
+        body: [
+          'Change the scenario: A dies while the pump is <b>ON</b> (level ~49%) but B was never synced (it only runs "dry" without writing). B takes over with its own last decision — <b>there is none</b> → the pump <b>turns off the moment failover happens</b>: metric <b>Bump</b> = bumped, the level falls steadily (drain valve 0.125 L/s) and by second 60 is down to <b>~44%</b> — harmless for a tank, but on a line this is a real stoppage.',
+          'A "bumped" failover on a line = the line stops and the running batch is scrapped. The state to sync is not only the output: timers, counters, sequence steps — miss one and the backup wakes up "young again" from the start.',
+        ],
+        callout: { text: '<b>An unsynced backup = a blank sheet of paper</b>: it has the will but no memory. Bumpless failover is the result of continuous sync, not of redundant hardware.' },
+      },
+      {
+        short: 'No heartbeat',
+        title: 'Pitfall: the two PLCs never talk — the primary dies silently and the output stays frozen for good',
+        body: [
+          'PLC B is there but <b>there is no heartbeat/monitor</b>: B does not know A is dead, A does not hand over write authority. A dies at second 10 → <b>nobody gives orders anymore</b>: the pump holds its dead state (metric <b>Leader</b> = PLC A forever) and the level drifts freely.',
+          'This is the most dangerous silent failure: the system <i>looks</i> redundant (two green-light boxes on the cabinet) yet is actually <b>running uncontrolled</b>. Redundancy without a fault-detection mechanism is decoration.',
+        ],
+        callout: { text: '<b>Missing one of the three components (heartbeat, sync, leader election) loses the whole thing</b>. Test failover regularly — by actually killing the primary, not by trusting LED lights.' },
+      },
+    ],
+  },
 }

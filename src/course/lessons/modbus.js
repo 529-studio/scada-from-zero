@@ -273,4 +273,58 @@ export default {
       metrics: w => [METRIC.exceptions(w), METRIC.lastex(w), METRIC.requests(w), METRIC.level(w)],
     },
   ],
+  en: {
+    goals: [
+      'Modbus = a flat register table: unit id + function code + address',
+      'Values are raw 16-bit — must be scaled to get engineering values',
+      'Off-by-one writes the wrong register; a 2-register float written half-way → garbage; wrong FC/address → exception',
+    ],
+    steps: [
+      {
+        short: 'Register table',
+        title: 'No "tags" — only registers numbered 0, 1, 2…',
+        body: [
+          'Modbus has no concept of variable names: the slave exposes a <b>flat register table</b> — an array of 16-bit integers numbered from 0. The master reads/writes with the triple <span class="term">unit id + function code + address</span>, e.g. <code>unit 1, FC3 (read holding), addr 0</code>. The RTU in the scene declares 3 areas: addr 0 = pump command, addr 1 = level setpoint, addr 2–3 = a register pair reserved for a 32-bit number.',
+          'People use "folk" names: <span class="term">40001</span> means the <i>first</i> holding register (PDU addr 0), <span class="term">30001</span> is the first input register. The SCADA master translates the name you type into a PDU address — and that\'s exactly where the off-by-one bug in the next step comes from. Currently the holding registers start at 0 (pump OFF, level setpoint 0%); the first input register already holds the tank level raw value 2048. The master still polls steadily, one transaction every 15.6 ms at 9600 baud.',
+        ],
+        callout: { text: '<b>Modbus doesn\'t know names</b>: no tags, no units, no data types. Only a 16-bit number at an address — the meaning is a human convention.' },
+      },
+      {
+        short: 'Scale',
+        title: 'Raw 16-bit → engineering value: scaling is mandatory',
+        body: [
+          'The level sensor is wired to a 12-bit AI card: level 0–100% is encoded as an integer <b>0–4095</b> in the first input register (called 30001, PDU addr 0, read with FC4). The <b>Raw (decimal)</b> metric is the raw integer on the wire; <b>Raw (hex)</b> is how it actually travels in the Modbus frame; <b>Engineering</b> is after the master scales back: <code>eng = raw ÷ 4095 × 100</code>.',
+          'Tank level is 50% → raw 2048 → hex 0x0800 → engineering value 50.0%. Forget to scale and plot raw on screen: a "50%" tank shows "2048" — or worse, every comparison threshold is wildly wrong. Numbers in Modbus are <b>always raw integers</b>: units and scaling are the upper layer\'s job.',
+        ],
+        callout: { text: '<b>Raw ≠ engineering</b>: 16-bit is only the scale. The scale convention (0–4095? 0–65535? two\'s complement?) must match between slave and master, or every value is wrong.' },
+      },
+      {
+        short: 'Write command',
+        title: 'Writing a register = a real command: FC6 addr 0 = 1 starts the pump',
+        body: [
+          'At second 2, the script writes <code>FC6 (write single register) addr 0 = 1</code> — the RTU copies that value to its physical output: pump <b>P101 really runs</b>, water really rises in the tank. At second 5 it writes addr 1 = 2048 (level setpoint 50.01%). At second 8 it writes addr 0 = 0 — the pump stops.',
+          'Each transaction costs 15.6 ms of link time at 9600 baud; after writing, read back to be sure — two transactions for one command. Registers aren\'t a display: <b>writing is commanding machinery</b>. Watch the <b>Tank level</b> metric: pump 1.0 L/s into a 100 L tank — level rises steadily at exactly <b>1%/s</b> from when the command = 1 (second 2) until it returns to 0 (second 8): 50% → 56%.',
+        ],
+        callout: { text: '<b>Write then read back</b>: a register doesn\'t reply "done". For important commands, read the address you just wrote to confirm the value is in the RTU.' },
+      },
+      {
+        short: 'Off-by-one',
+        title: 'Off-by-one: writing "40001" but PDU addr 1 — the command lands in the next register',
+        body: [
+          'The classic bug: to start the pump, the engineer reads the table "40001 = PUMP_CMD" and writes to <i>address 1</i> — because their tool counts from 1. But "40001" is a <b>sequence name</b>; the real PDU address on the wire is <b>0</b>. Result: addr 1 = 1 doesn\'t start the pump — it writes to the <b>level setpoint register</b> next door (the <b>Level setpoint (HR1)</b> metric nudges to 0.02%, pump still OFF).',
+          'Not done yet: the level setpoint is actually a <b>32-bit number spanning 2 consecutive registers</b> (addr 2–3). At second 6, trying to debug by writing 42.7 (32-bit float) into… only the first register (addr 2) by mistake: the first register gets 0xCDCC, the next stays 0x0000 → the RTU pairs them and decodes <b>0.00</b> — a "valid" number on screen but completely wrong, with no exception raised. At second 10, writing the remaining register (addr 3 = 0x2A42): now the pair is complete → value returns to the correct <b>42.70</b>. Two registers are <b>one</b> value — writing half of it corrupts the value.',
+        ],
+        callout: { text: '<b>"40001" is a name, 0 is the address</b>. Check whether your tool counts from 0 or 1 — one off and you write to the neighboring device. 32-bit numbers must be written as the full pair.' },
+      },
+      {
+        short: 'Exception',
+        title: 'Wrong function code / address — the slave returns an exception, not silence',
+        body: [
+          'A script of 4 bad hits: second 2 writes FC6 to addr 100 — outside the declared table → exception <b>0x02</b> <span class="term">illegal data address</span>. Second 4 calls FC5 — not supported by this slave (only FC3/4/6) → exception <b>0x01</b> <span class="term">illegal function</span>. Second 6 reads FC4 from an undeclared IR addr → 0x02. Second 8 reads FC3 addr 200 → 0x02.',
+          'The slave <b>refuses politely</b>: it returns an exception response instead of data, and the <b>Exceptions</b> metric counts all 4. The danger is on the master side: bytes returned with an exception are <i>not</i> data — a master that doesn\'t check the error code displays the old number and thinks everything is fine.',
+        ],
+        callout: { text: '<b>Exception response ≠ data</b>. Read the error code (0x01 illegal function, 0x02 illegal data address, 0x03 illegal data value…) before trusting any number you receive.' },
+      },
+    ],
+  },
 }

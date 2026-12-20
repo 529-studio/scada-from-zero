@@ -4,6 +4,7 @@
 // Bước cuối: tự xoá không cần ack — sự kiện biến mất khỏi banner, người vận
 // hành không bao giờ biết nó đã xảy ra. Mọi số liệu đo trực tiếp từ mô phỏng.
 import { World, tank, pump, valve, resetIds, uid } from '../../engine/sim.js'
+import { isEn, pick } from '../lang.js'
 
 const pumpLine = ({ tankName = 'T101', pumpName = 'P101' } = {}) => ({
   kind: 'line', id: uid(), name: 'supply',
@@ -114,9 +115,10 @@ const sceneOf = () => ({
 })
 
 const STATE_VI = { normal: 'Bình thường', unack: 'Kêu · chưa xác nhận', acked: 'Đang hoạt động · đã xác nhận', rtn: 'Đã về thường · chưa xác nhận' }
+const STATE_EN = { normal: 'Normal', unack: 'Active · unacknowledged', acked: 'Active · acknowledged', rtn: 'Returned to normal · unacknowledged' }
 const METRIC = {
   level: w => { const t = w.byName('T101'); return { k: 'level', v: `${Math.round(t.level * 100)}%`, cls: t.level >= 0.98 ? 'bad' : '' } },
-  alarmState: w => { const a = w.byName('ANN'); return { k: 'alarmstate', v: STATE_VI[a.state], cls: a.state === 'normal' ? 'good' : 'bad' } },
+  alarmState: w => { const a = w.byName('ANN'); return { k: 'alarmstate', v: (isEn() ? STATE_EN : STATE_VI)[a.state], cls: a.state === 'normal' ? 'good' : 'bad' } },
   active: w => { const a = w.byName('ANN'); return { k: 'active', v: a.active ? '1' : '0' } },
   unacked: w => { const a = w.byName('ANN'); return { k: 'unacked', v: `${a.unacked}`, cls: a.unacked > 0 ? 'bad' : 'good' } },
   acks: w => { const o = w.byName('OP'); return { k: 'acks', v: `${o.acks}` } },
@@ -200,4 +202,58 @@ export default {
       metrics: w => [METRIC.level(w), METRIC.alarmState(w), METRIC.unacked(w), METRIC.timeSince(w)],
     },
   ],
+  en: {
+    goals: [
+      'An alarm is a state machine: Normal → Unack → Acked → RTN-unack → Normal',
+      'RTN-unack: the condition has cleared but ACK is still required — the most commonly overlooked state',
+      'Pitfall: auto-clear without ACK → the event disappears and nobody knows it ever happened',
+    ],
+    steps: [
+      {
+        short: 'Normal',
+        title: 'Normal state: level 62%, below the HH threshold of 80%',
+        body: [
+          'Alarm <span class="term">LAH101</span> (level alarm high) watches the HH threshold of 80% on tank T101. The current level is 62%, drain valve 50% — everything is in range, and the banner shows <b>Normal</b>.',
+          'In ISA-18.2, an alarm is not just a "red light": it is a <b>state machine</b> with two independent signals — the <span class="term">condition</span> (is the level above the threshold?) and the <span class="term">acknowledgement</span> (has the operator seen it?). The four combinations of those two signals produce the whole lifecycle you are about to see.',
+        ],
+        callout: { text: '<b>Alarm = condition + acknowledgement</b>. The process determines the condition; only a human can acknowledge. Separating the two is what reveals all the states.' },
+      },
+      {
+        short: 'Above threshold',
+        title: 'Level hits HH 80%: Unack state — banner flashing, nobody knows yet',
+        body: [
+          'The pump turns on, pushing 0.4 L/s while the drain removes only 0.25 L/s: the level rises steadily at <b>0.55%/s</b> from 75% and hits 80% at <b>~9.3 s</b>. The state jumps to <b>Unack (sounding · unacknowledged)</b>: the condition is true, but nobody has seen it yet — the <b>Unacknowledged</b> metric = 1.',
+          'This is when the banner flashes and sounds. How long it sounds is up to you: the sooner you press ACK, the shorter the "nobody knows" window. The process does not wait for anyone — the level keeps rising.',
+        ],
+        callout: { text: '<b>Unack is the blind window</b>: the condition is real, but nobody has taken responsibility yet. Every alarm design aims to shorten this window.' },
+      },
+      {
+        short: 'ACK while active',
+        title: 'Pressing ACK at second 15: sounding stops — but the condition remains',
+        body: [
+          'The operator presses ACK at <b>second 15</b> — the level is ~83.7% then, still above the threshold. The state moves to <b>Active · acknowledged</b>: the sound stops and the banner stays <i>steady</i> (no longer flashing), but it remains on screen.',
+          'Important distinction: ACK <b>does not fix the condition</b> — it only confirms "I have seen it". The condition only clears when the level drops below 80% (with 1% hysteresis to avoid flapping around the threshold). If you press ACK and think everything is fine, the level is still rising.',
+        ],
+        callout: { text: '<b>ACK ≠ the incident is over</b>. ACK = "seen". Condition clear = the process fixed itself (or you fixed it). They are two different timestamps, and the banner must show them differently.' },
+      },
+      {
+        short: 'RTN-unack',
+        title: 'Level drops back before ACK: condition clears — banner still unacknowledged',
+        body: [
+          'This time the pump only runs until second 9: the level hits 80% at <b>~3.6 s</b> then falls below 79% at <b>~14.5 s</b> — before anyone presses ACK. The state lands in <b>Returned to normal · unacknowledged</b> (<span class="term">return-to-normal unacknowledged</span>): the condition is gone, the banner stops flashing but remains <i>abnormal</i> until someone presses ACK at 24 s.',
+          'This is the most overlooked state in practice: the sound has stopped and the level is back in range — at a glance it looks like "nothing happened at all". But the <b>Unacknowledged</b> metric is still 1: a real process event occurred that nobody has acknowledged. Forgetting RTN-unack means losing the whole incident history.',
+        ],
+        callout: { text: '<b>Watch the banner when things are quiet, not just the horn</b>. RTN-unack is silent — which is exactly why it needs to be summarized into the end-of-shift report.' },
+      },
+      {
+        short: 'Auto-clear',
+        title: 'Pitfall: auto-clear configured — the event vanishes and nobody knows it ever happened',
+        body: [
+          'Same scenario as the previous step, but someone configured the alarm to <b>auto-clear when the condition clears</b> (no ACK required). The level hits 80% at ~3.6 s (the <b>Unacknowledged</b> metric jumps), falls below 79% at ~14.5 s — and the state jumps straight back to <b>Normal</b>, the banner smooth as if nothing ever happened.',
+          'The operator arrives at 30 s: no light, no banner, nothing to ACK. The event is <b>still in the log</b> (if there is a historian) but appears nowhere on screen. Today\'s small event is a precursor to a major incident — if nobody sees it, nobody fixes the root cause in time.',
+        ],
+        callout: { text: '<b>Do not configure auto-clear for process alarms</b>. Every event must go through the full lifecycle (with ACK), even if the condition clears by itself — that is how accountability is kept.' },
+      },
+    ],
+  },
 }
