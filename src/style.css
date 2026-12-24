@@ -365,7 +365,8 @@ code { font: .9em var(--mono); background: color-mix(in srgb, var(--ink) 7%, tra
 .hero-art .ha-spark { fill: none; stroke: #7fd4a0; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .hero-art .ha-led { fill: var(--plc-code); animation: blink 1.6s steps(2, end) infinite; }
 .hero-art .ha-led-2 { fill: var(--accent); animation: blink 1.1s steps(2, end) infinite; }
-.hero-art .ha-rotor { transform-box: fill-box; transform-origin: center; animation: spin 2.6s linear infinite; }
+/* Rotate around the pump hub (135,366), not the asymmetric blade bbox centre. */
+.hero-art .ha-rotor { transform-box: view-box; transform-origin: 135px 366px; animation: spin 2.6s linear infinite; }
 .hero-art .ha-packet { fill: var(--accent); filter: drop-shadow(0 0 4px rgba(207, 123, 87, .55)); }
 .hero-art .ha-packet-data { fill: var(--pk-data); filter: drop-shadow(0 0 4px rgba(74, 111, 149, .45)); }
 .hero-art .ha-pulse { fill: none; stroke: var(--accent); stroke-width: 2; opacity: .5; transform-box: fill-box; transform-origin: center; animation: ping 2.6s ease-out infinite; }
