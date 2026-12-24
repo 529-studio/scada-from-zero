@@ -39,6 +39,19 @@ test('CSP: strict directives present, no unsafe-inline / data: escape hatches', 
   assert.ok(!csp.includes('data:'), 'no data: in img-src')
 })
 
+test('Dev server relaxes inline styles only, production CSP stays strict', async () => {
+  const { default: config } = await import('../vite.config.js')
+  const plugin = config.plugins.find(p => p?.name === 'dev-csp-relax')
+  assert.ok(plugin, 'dev CSP plugin present in vite.config.js')
+  assert.equal(plugin.apply, 'serve', 'plugin only runs for the dev server')
+  const { csp } = cspFromHtml()
+  const out = plugin.transformIndexHtml(`<meta content="${csp}">`)
+  assert.ok(out.includes("style-src 'self' 'unsafe-inline'"), 'dev allows Vite inline styles')
+  assert.ok(!out.includes("script-src 'self' 'unsafe-inline'"), 'dev does not relax scripts')
+  assert.equal(out.replace("style-src 'self' 'unsafe-inline'", "style-src 'self'"), `<meta content="${csp}">`)
+  assert.ok(!csp.includes('unsafe-inline'), 'source index.html stays strict for production build')
+})
+
 test('HTML: no inline scripts and security headers declared in vercel.json', () => {
   const { html } = cspFromHtml()
   for (const script of html.match(/<script\b[^>]*>/g) ?? [])
