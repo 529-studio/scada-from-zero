@@ -149,14 +149,17 @@ if [ "$LAUNCH_REQUESTED" -eq 1 ]; then
   case "${LAUNCH:-auto}" in
     auto|opencode|opencode-run)
       command -v opencode >/dev/null 2>&1 || fail "opencode is not on PATH"
+      cd "$REPO_ROOT"
       exec opencode run --model "$MODEL" "$PROMPT"
       ;;
     opencode-tui)
       command -v opencode >/dev/null 2>&1 || fail "opencode is not on PATH"
-      exec opencode "$PROMPT"
+      cd "$REPO_ROOT"
+      exec opencode --prompt "$PROMPT"
       ;;
     agy)
       command -v agy >/dev/null 2>&1 || fail "agy is not on PATH"
+      cd "$REPO_ROOT"
       exec agy "$PROMPT"
       ;;
     *) fail "unknown --launch target '$LAUNCH' (use auto, opencode, opencode-tui, or agy)" ;;
