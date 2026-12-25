@@ -94,3 +94,10 @@ npm test && npm run build \
 - [x] Audit hardening: siết CSP (`style-src 'self'` không `unsafe-inline'`, parity meta/header, COOP/CORP), pin GitHub Actions theo SHA, validate progress theo lesson ID, `rich()` stack-balanced, sửa contrast WCAG ≥ 4.5:1, drawer mobile (Escape/focus trap/inert/restore), SVG icons thay emoji, touch targets coarse pointer, i18n `sb.on/off`, `nextLesson/finish`, mục Phạm vi & nguồn tham khảo
 - [x] Song ngữ toàn khóa: tiêu đề 9 module + 28 bài có bản EN, mỗi bài có overlay `en` (goals, steps, callout) căn theo index, `localizeLesson()` giữ nguyên world/scene/metrics, `document.title` + meta description đổi theo ngôn ngữ, test `course-i18n` kiểm tra parity/HTML/không còn dấu tiếng Việt trong bản EN
 - [x] CI + deploy pipeline (GitHub Actions + Vercel)
+- [x] S6: CSP dev-only fix, hero rotor tâm hub, hero art isometric slab, handoff + sprint tooling (`docs/HANDOFF-s6.md`, `tools/sprint/`), backlog issues #3–#6 trên Kanban board [SCADA From Zero](https://github.com/orgs/529-studio/projects/8)
+
+## Sprint workflow
+
+- Đóng sprint: viết `docs/HANDOFF-s<N>.md` (theo `tools/sprint/handoff-template.md`), commit, rồi chạy `tools/sprint/close.sh --sprint <N>` để validate handoff + quét toàn bộ repo dưới `~/repos` (`tools/sprint/sweep.sh`) + in bootstrap prompt cho sprint kế tiếp.
+- Mở sprint mới: `tools/sprint/close.sh --launch` (mặc định model `omni/auto`) hoặc `--launch opencode-tui`; hoặc chạy lệnh `opencode run --model omni/auto "..."` mà script in ra.
+- Quét codebase sót: `tools/sprint/sweep.sh --root ~/repos` (thêm `--strict` để fail nếu còn repo dirty/unpushed).
