@@ -343,35 +343,104 @@ code { font: .9em var(--mono); background: color-mix(in srgb, var(--ink) 7%, tra
 }
 .mod__lesson-title { flex: 1; min-width: 0; }
 .mod__lesson-arrow { flex: none; color: var(--ink-faint); font-size: 12px; }
-.hero-art .ha-grid-line { fill: none; stroke: var(--grid-line); stroke-width: 1; opacity: .55; }
-.hero-art .ha-stroke { stroke: var(--scene-ink); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
-.hero-art .ha-bg { fill: var(--surface-sunken); opacity: .55; }
-.hero-art .ha-floor { fill: var(--surface); stroke: var(--card-line); stroke-width: 1.5; }
-.hero-art .ha-tank-wall { fill: var(--tank-wall); }
-.hero-art .ha-tank-top { fill: var(--tank-top); }
+/* hero-art:start */
+.hero-art { --ha-shade: #1c110a; }
+.hero-art .ha-backdrop { fill: url(#hero-glow); }
+.hero-art .ha-glow-a { stop-color: var(--scene-glow-a); stop-opacity: .95; }
+.hero-art .ha-glow-b { stop-color: var(--scene-glow-b); stop-opacity: 0; }
+/* slab */
+.hero-art .ha-pad-top { fill: color-mix(in srgb, var(--surface) 72%, var(--tank-wall)); }
+.hero-art .ha-pad-left { fill: color-mix(in srgb, var(--surface-sunken) 70%, var(--tank-wall)); }
+.hero-art .ha-pad-right { fill: color-mix(in srgb, var(--surface-sunken) 84%, var(--ha-shade)); }
+.hero-art .ha-grid { fill: none; stroke: color-mix(in srgb, var(--scene-ink) 12%, transparent); stroke-width: 1; }
+/* outlines */
+.hero-art .ha-edge { fill: none; stroke: var(--scene-ink); stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
+.hero-art .ha-edge-slim { fill: none; stroke: var(--scene-ink); stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; opacity: .85; }
+.hero-art .ha-edge-soft { fill: none; stroke: color-mix(in srgb, var(--scene-ink) 26%, transparent); stroke-width: 1.3; stroke-linejoin: round; }
+/* pipes */
+.hero-art .ha-pipe-case { fill: none; stroke: var(--link-casing); stroke-width: 9.2; stroke-linecap: round; stroke-linejoin: round; }
+.hero-art .ha-pipe { fill: none; stroke: var(--link); stroke-width: 5.2; stroke-linecap: round; stroke-linejoin: round; }
+.hero-art .ha-coll { fill: var(--link); stroke: var(--scene-ink); stroke-width: 1.4; }
+.hero-art .ha-flange { stroke: var(--scene-ink); stroke-width: 2.2; stroke-linecap: round; }
+/* pump */
+.hero-art .ha-pbase-top { fill: color-mix(in srgb, var(--pump-base) 68%, var(--pump-body)); }
+.hero-art .ha-pbase-left { fill: color-mix(in srgb, var(--pump-base) 86%, var(--ha-shade)); }
+.hero-art .ha-pbase-right { fill: color-mix(in srgb, var(--pump-base) 72%, var(--ha-shade)); }
+.hero-art .ha-pbody-top { fill: var(--pump-body); }
+.hero-art .ha-pbody-left { fill: color-mix(in srgb, var(--pump-body) 88%, var(--ha-shade)); }
+.hero-art .ha-pbody-right { fill: color-mix(in srgb, var(--pump-body) 74%, var(--ha-shade)); }
+.hero-art .ha-face { fill: var(--pump-face); stroke: var(--scene-ink); stroke-width: 1.6; }
+.hero-art .ha-blade { fill: none; stroke: var(--scene-ink); stroke-width: 2; stroke-linecap: round; }
+.hero-art .ha-hub { fill: var(--scene-ink); }
+.hero-art .ha-rotor { transform-box: view-box; transform-origin: 126px 239px; animation: spin 2.6s linear infinite; }
+/* tank */
+.hero-art .ha-pl-top { fill: color-mix(in srgb, var(--plc-box) 62%, var(--tank-wall)); }
+.hero-art .ha-pl-left { fill: color-mix(in srgb, var(--plc-box) 86%, var(--ha-shade)); }
+.hero-art .ha-pl-right { fill: color-mix(in srgb, var(--plc-box) 72%, var(--ha-shade)); }
+.hero-art .ha-wall { fill: var(--tank-wall); }
+.hero-art .ha-wall-r { fill: color-mix(in srgb, var(--tank-wall) 82%, var(--ha-shade)); }
 .hero-art .ha-liquid { fill: var(--tank-liquid); }
-.hero-art .ha-orange { fill: var(--pump-body); }
-.hero-art .ha-orange-dark { fill: var(--pump-motor); }
-.hero-art .ha-cream { fill: var(--pump-face); }
-.hero-art .ha-steel { fill: var(--plc-box); }
-.hero-art .ha-steel-2 { fill: var(--hmi-frame); }
-.hero-art .ha-dark { fill: var(--plc-screen); }
-.hero-art .ha-valve { fill: var(--valve-body); }
-.hero-art .ha-valve-hand { fill: var(--valve-hand); }
-.hero-art .ha-bottle { fill: var(--bottle-body); }
-.hero-art .ha-pipe { fill: none; stroke: var(--link); stroke-width: 6; stroke-linecap: round; }
-.hero-art .ha-wire { fill: none; stroke: var(--link-active); stroke-width: 2.2; stroke-dasharray: 6 5; animation: dash-run 1.1s linear infinite; }
-.hero-art .ha-wire-soft { fill: none; stroke: var(--link); stroke-width: 2; stroke-dasharray: 4 6; opacity: .8; }
-.hero-art .ha-spark { fill: none; stroke: #7fd4a0; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hero-art .ha-liquid-r { fill: color-mix(in srgb, var(--tank-liquid) 80%, var(--ha-shade)); }
+.hero-art .ha-waterline { fill: none; stroke: var(--tank-surface); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.hero-art .ha-tank-top { fill: var(--tank-top); }
+.hero-art .ha-seam { fill: none; stroke: color-mix(in srgb, var(--scene-ink) 16%, transparent); stroke-width: 1.2; }
+.hero-art .ha-hatch { fill: color-mix(in srgb, var(--tank-top) 48%, var(--tank-wall)); stroke: var(--scene-ink); stroke-width: 1.6; }
+.hero-art .ha-hatch-in { fill: none; stroke: color-mix(in srgb, var(--scene-ink) 35%, transparent); stroke-width: 1.3; }
+.hero-art .ha-sbase { fill: var(--plc-box); stroke: var(--scene-ink); stroke-width: 1.4; }
+.hero-art .ha-stem { stroke: var(--scene-ink); stroke-width: 4; stroke-linecap: round; }
+.hero-art .ha-vstem { stroke: var(--scene-ink); stroke-width: 5.6; stroke-linecap: round; }
+.hero-art .ha-sdot { fill: var(--sensor-dot); stroke: var(--scene-ink); stroke-width: 1.8; }
+.hero-art .ha-shine { fill: #fff; opacity: .7; }
+.hero-art .ha-pulse { fill: none; stroke: var(--accent); stroke-width: 1.7; opacity: .55; transform-box: fill-box; transform-origin: center; animation: ping 2.6s ease-out infinite; }
+/* cabinets */
+.hero-art .ha-plc-top { fill: var(--plc-top); }
+.hero-art .ha-plc-left { fill: var(--plc-box); }
+.hero-art .ha-plc-right { fill: color-mix(in srgb, var(--plc-box) 76%, var(--ha-shade)); }
+.hero-art .ha-hmi-top { fill: color-mix(in srgb, var(--hmi-frame) 55%, var(--plc-top)); }
+.hero-art .ha-hmi-left { fill: var(--hmi-frame); }
+.hero-art .ha-hmi-right { fill: color-mix(in srgb, var(--hmi-frame) 76%, var(--ha-shade)); }
+.hero-art .ha-scr { fill: var(--plc-screen); stroke: var(--scene-ink); stroke-width: 1.3; }
+.hero-art .ha-scr-hmi { fill: var(--hmi-screen); stroke: var(--scene-ink); stroke-width: 1.3; }
+.hero-art .ha-code { fill: none; stroke: var(--plc-code); stroke-width: 1.7; stroke-linecap: round; }
+.hero-art .ha-spark { fill: none; stroke: var(--plc-code); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.hero-art .ha-port-case { fill: none; stroke: var(--scene-ink); stroke-width: 5.4; stroke-linecap: round; }
+.hero-art .ha-port { fill: none; stroke: var(--plc-port); stroke-width: 2.8; stroke-linecap: round; }
+.hero-art .ha-strip { fill: var(--accent); }
 .hero-art .ha-led { fill: var(--plc-code); animation: blink 1.6s steps(2, end) infinite; }
 .hero-art .ha-led-2 { fill: var(--accent); animation: blink 1.1s steps(2, end) infinite; }
-/* Rotate around the pump hub (135,366), not the asymmetric blade bbox centre. */
-.hero-art .ha-rotor { transform-box: view-box; transform-origin: 135px 366px; animation: spin 2.6s linear infinite; }
-.hero-art .ha-packet { fill: var(--accent); filter: drop-shadow(0 0 4px rgba(207, 123, 87, .55)); }
-.hero-art .ha-packet-data { fill: var(--pk-data); filter: drop-shadow(0 0 4px rgba(74, 111, 149, .45)); }
-.hero-art .ha-pulse { fill: none; stroke: var(--accent); stroke-width: 2; opacity: .5; transform-box: fill-box; transform-origin: center; animation: ping 2.6s ease-out infinite; }
-.hero-art .ha-float { animation: ha-float 5s ease-in-out infinite; }
-@keyframes ha-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+/* valve */
+.hero-art .ha-vtop { fill: var(--valve-top); }
+.hero-art .ha-vl { fill: var(--valve-body); }
+.hero-art .ha-vr { fill: color-mix(in srgb, var(--valve-body) 76%, var(--ha-shade)); }
+.hero-art .ha-wheel { fill: var(--valve-hand); stroke: var(--scene-ink); stroke-width: 1.8; }
+.hero-art .ha-spoke { fill: none; stroke: var(--scene-ink); stroke-width: 1.5; stroke-linecap: round; }
+/* conveyor + filler */
+.hero-art .ha-cv-top { fill: var(--conv-belt); }
+.hero-art .ha-cv-left { fill: color-mix(in srgb, var(--conv-belt) 88%, var(--ha-shade)); }
+.hero-art .ha-cv-right { fill: color-mix(in srgb, var(--conv-belt) 72%, var(--ha-shade)); }
+.hero-art .ha-slat { fill: none; stroke: color-mix(in srgb, var(--scene-ink) 20%, transparent); stroke-width: 1.2; }
+.hero-art .ha-belt-stripe { fill: var(--conv-track); }
+.hero-art .ha-bottle { fill: var(--bottle-body); stroke: var(--scene-ink); stroke-width: 1.5; stroke-linejoin: round; }
+.hero-art .ha-bliq { fill: var(--bottle-liquid); }
+.hero-art .ha-bcap { fill: var(--accent); stroke: var(--scene-ink); stroke-width: 1.2; }
+.hero-art .ha-fh-top { fill: var(--filler-head); }
+.hero-art .ha-fh-left { fill: color-mix(in srgb, var(--filler-head) 88%, var(--ha-shade)); }
+.hero-art .ha-fh-right { fill: color-mix(in srgb, var(--filler-head) 74%, var(--ha-shade)); }
+.hero-art .ha-nozzle { stroke: var(--scene-ink); stroke-width: 4.6; stroke-linecap: round; }
+.hero-art .ha-ncoll { fill: var(--plc-port); stroke: var(--scene-ink); stroke-width: 1.6; }
+.hero-art .ha-ntip { fill: var(--filler-drop); stroke: var(--scene-ink); stroke-width: 1.5; }
+.hero-art .ha-drop { fill: var(--filler-drop); stroke: var(--scene-ink); stroke-width: 1.1; animation: blink 1.3s ease-in-out infinite; }
+.hero-art .ha-post-top { fill: color-mix(in srgb, var(--plc-box) 60%, var(--pump-base)); }
+.hero-art .ha-post-left { fill: color-mix(in srgb, var(--pump-base) 86%, var(--ha-shade)); }
+.hero-art .ha-post-right { fill: color-mix(in srgb, var(--pump-base) 70%, var(--ha-shade)); }
+/* signal wires */
+.hero-art .ha-wire-case { fill: none; stroke: var(--link-casing); stroke-width: 5.2; stroke-linecap: round; stroke-linejoin: round; }
+.hero-art .ha-wire { fill: none; stroke: var(--link-active); stroke-width: 1.7; stroke-dasharray: 5 4; stroke-linecap: round; stroke-linejoin: round; animation: ha-dash 1.1s linear infinite; }
+.hero-art .ha-term { fill: var(--plc-port); stroke: var(--scene-ink); stroke-width: 1.5; }
+.hero-art .ha-pkt { fill: var(--accent); filter: drop-shadow(0 0 4px rgba(207, 123, 87, .55)); }
+.hero-art .ha-pkt-data { fill: var(--pk-data); filter: drop-shadow(0 0 4px rgba(74, 111, 149, .5)); }
+@keyframes ha-dash { to { stroke-dashoffset: -18; } }
+/* hero-art:end */
 
 /* ─── Scope & references note (landing) ────────────────────────────────────── */
 .scope {
@@ -772,12 +841,6 @@ code { font: .9em var(--mono); background: color-mix(in srgb, var(--ink) 7%, tra
 .bottle.is-capped .bottle-cap { fill: var(--accent); }
 .crate-box { fill: var(--crate); }
 
-/* ─── Hero art extras ──────────────────────────────────────────────────────── */
-.ha-tank-wall { fill: var(--tank-wall); stroke: var(--scene-ink); stroke-width: 2.2; stroke-linejoin: round; }
-.ha-wave { fill: #eaf4f8; opacity: .45; transform-box: fill-box; transform-origin: center; animation: wave 3.4s ease-in-out infinite; }
-.ha-bottles { animation: ha-float 6s ease-in-out infinite; }
-.ha-pulse { transform-box: fill-box; transform-origin: center; animation: ping 2.6s ease-out infinite; }
-
 /* ─── Animations ───────────────────────────────────────────────────────────── */
 @keyframes card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes ent-in { from { opacity: 0; } to { opacity: 1; } }
@@ -787,7 +850,6 @@ code { font: .9em var(--mono); background: color-mix(in srgb, var(--ink) 7%, tra
 @keyframes ping { 0% { transform: scale(.7); opacity: .65; } 80%, 100% { transform: scale(1.9); opacity: 0; } }
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
 @keyframes wave { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
-@keyframes ha-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 
 /* ─── Responsive ───────────────────────────────────────────────────────────── */
 @media (max-width: 1399px) {

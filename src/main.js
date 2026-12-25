@@ -188,102 +188,117 @@ function go(hash) { location.hash = hash }
 // ─── landing ─────────────────────────────────────────────────────────────────
 const HERO_ART = `<svg class="hero-art" viewBox="0 0 560 520" role="img" aria-hidden="true">
   <defs>
-    <clipPath id="hero-tank-clip"><path d="M170 180v116a78 30 0 0 0 156 0V180Z"/></clipPath>
+    <radialGradient id="hero-glow" cx="50%" cy="46%" r="58%">
+      <stop offset="0%" class="ha-glow-a"/><stop offset="100%" class="ha-glow-b"/>
+    </radialGradient>
   </defs>
-  <g class="ha-grid-lines">
-    <path class="ha-grid-line" d="M22 180 280 52l258 128M-10 280 280 135l290 145M22 380 280 250l258 130M60 460 280 345l220 112"/>
-    <path class="ha-grid-line" d="M90 60 430 460M280 30v460M470 60 130 460M20 230 520 350M540 230 40 350"/>
-  </g>
-  <ellipse class="ha-bg" cx="282" cy="300" rx="226" ry="144"/>
-  <g class="ha-float">
-    <polygon class="ha-floor" points="280,262 516,382 280,502 44,382"/>
-    <polygon class="ha-floor" points="280,286 474,384 280,482 86,384" opacity=".55"/>
-  </g>
-  <g class="ha-wires">
-    <path class="ha-wire-soft" d="M150 300 Q190 250 240 236"/>
-    <path class="ha-wire" d="M240 236 Q320 208 392 226"/>
-    <path class="ha-wire" d="M420 252 Q470 290 466 330"/>
-    <path class="ha-wire-soft" d="M420 252 Q380 300 330 330"/>
-    <circle class="ha-packet ha-float" cx="334" cy="217" r="4"/>
-    <circle class="ha-packet-data ha-float" cx="466" cy="300" r="3.6"/>
-    <circle class="ha-packet ha-float" cx="192" cy="260" r="3.4"/>
-  </g>
-  <g class="ha-pipes">
-    <path class="ha-pipe" d="M138 384 Q148 336 194 316"/>
-    <path class="ha-pipe" d="M312 352 Q352 388 380 406"/>
-    <path class="ha-pipe" d="M356 440 Q300 462 250 466" opacity=".8"/>
+  <rect class="ha-backdrop" x="0" y="0" width="560" height="520" fill="url(#hero-glow)"/>
+  <g class="ha-slab">
+  <polygon class="ha-pad-left" points="33.8,280.8 346.9,437.4 346.9,454 33.8,297.4"/><polygon class="ha-pad-right" points="346.9,437.4 526.2,347.7 526.2,364.3 346.9,454"/><polygon class="ha-pad-top" points="33.8,280.8 346.9,437.4 526.2,347.7 213.1,191.1"/>
+  <path class="ha-grid" d="M 252.6 210.9 L 73.3 300.6"/>
+  <path class="ha-grid" d="M 292.2 230.6 L 112.8 320.3"/>
+  <path class="ha-grid" d="M 331.7 250.4 L 152.3 340.1"/>
+  <path class="ha-grid" d="M 371.2 270.2 L 191.8 359.8"/>
+  <path class="ha-grid" d="M 410.7 289.9 L 231.4 379.6"/>
+  <path class="ha-grid" d="M 450.2 309.7 L 270.9 399.4"/>
+  <path class="ha-grid" d="M 489.8 329.4 L 310.4 419.1"/>
+  <path class="ha-grid" d="M 173.6 210.9 L 486.7 367.4"/>
+  <path class="ha-grid" d="M 134.1 230.6 L 447.2 387.2"/>
+  <path class="ha-grid" d="M 94.6 250.4 L 407.7 407"/>
+  <path class="ha-grid" d="M 55 270.2 L 368.2 426.7"/>
+  <path class="ha-edge-soft" d="M 33.8 280.8 L 213.1 191.1 L 526.2 347.7 L 526.2 364.3 L 346.9 454 L 33.8 297.4 Z M 33.8 280.8 L 346.9 437.4 L 526.2 347.7 M 346.9 437.4 L 346.9 454"/>
   </g>
   <g class="ha-pump">
-    <rect class="ha-orange-dark" x="88" y="386" width="94" height="20" rx="8"/>
-    <rect class="ha-orange" x="94" y="342" width="82" height="48" rx="14"/>
-    <rect class="ha-orange-dark" x="112" y="322" width="46" height="24" rx="8"/>
-    <circle class="ha-cream" cx="135" cy="366" r="21"/>
-    <g class="ha-rotor">
-      <path class="ha-stroke" d="M135 366v-14M135 366l12 7M135 366l-12 7" fill="none"/>
-      <circle class="ha-dark" cx="135" cy="366" r="4"/>
-    </g>
-    <path class="ha-stroke" d="M88 386h94M112 322h46" fill="none"/>
+  <polygon class="ha-pbase-left" points="100.6,253.3 141.7,273.8 141.7,283.1 100.6,262.6"/><polygon class="ha-pbase-right" points="141.7,273.8 178.2,255.6 178.2,264.8 141.7,283.1"/><polygon class="ha-pbase-top" points="100.6,253.3 141.7,273.8 178.2,255.6 137.1,235.1"/><path class="ha-edge-slim" d="M 100.6 253.3 L 137.1 235.1 L 178.2 255.6 L 178.2 264.8 L 141.7 283.1 L 100.6 262.6 Z M 100.6 253.3 L 141.7 273.8 L 178.2 255.6 M 141.7 273.8 L 141.7 283.1"/>
+  <polygon class="ha-pbody-left" points="109.8,208.9 141.7,224.9 141.7,269.3 109.8,253.3"/><polygon class="ha-pbody-right" points="141.7,224.9 169,211.2 169,255.6 141.7,269.3"/><polygon class="ha-pbody-top" points="109.8,208.9 141.7,224.9 169,211.2 137.1,195.2"/><path class="ha-edge" d="M 109.8 208.9 L 137.1 195.2 L 169 211.2 L 169 255.6 L 141.7 269.3 L 109.8 253.3 Z M 109.8 208.9 L 141.7 224.9 L 169 211.2 M 141.7 224.9 L 141.7 269.3"/>
+  <circle class="ha-face" cx="126" cy="239" r="12.5"/>
+  <g class="ha-rotor"><path class="ha-blade" d="M 126 239 l 0 -8.6 M 126 239 l 7.4 4.3 M 126 239 l -7.4 4.3"/><circle class="ha-hub" cx="126" cy="239" r="2.6"/></g>
   </g>
   <g class="ha-tank">
-    <ellipse class="ha-stroke" cx="248" cy="180" rx="78" ry="30" fill="#fff7f0"/>
-    <path class="ha-tank-wall" d="M170 180v116a78 30 0 0 0 156 0V180Z"/>
-    <g clip-path="url(#hero-tank-clip)">
-      <rect class="ha-liquid" x="170" y="236" width="156" height="120"/>
-      <ellipse cx="248" cy="236" rx="78" ry="28" fill="#c8e0e9" opacity=".85"/>
-      <path class="ha-wave" d="M170 236q20-9 39 0t39 0 39 0 39 0v10H170Z"/>
-    </g>
-    <path class="ha-stroke" d="M170 180v116a78 30 0 0 0 156 0V180" fill="none"/>
-    <ellipse class="ha-stroke" cx="248" cy="180" rx="78" ry="30" fill="none"/>
-    <path class="ha-stroke" d="M198 172v20M248 164v28M298 172v20" stroke-width="1.4" opacity=".55" fill="none"/>
-    <rect class="ha-cream" x="258" y="146" width="30" height="20" rx="5"/>
-    <circle class="ha-led" cx="283" cy="152" r="3"/>
+  <polygon class="ha-pl-left" points="219.2,276.1 283,308 283,317.3 219.2,285.4"/><polygon class="ha-pl-right" points="283,308 340.8,279.2 340.8,288.4 283,317.3"/><polygon class="ha-pl-top" points="219.2,276.1 283,308 340.8,279.2 277,247.2"/><path class="ha-edge-slim" d="M 219.2 276.1 L 277 247.2 L 340.8 279.2 L 340.8 288.4 L 283 317.3 L 219.2 285.4 Z M 219.2 276.1 L 283 308 L 340.8 279.2 M 283 308 L 283 317.3"/>
+  <polygon class="ha-wall" points="225.3,130 283,158.8 283,305 225.3,276.1"/>
+  <polygon class="ha-wall-r" points="283,158.8 334.7,133 334.7,279.2 283,305"/>
+  <polygon class="ha-liquid" points="225.3,187.3 283,216.2 283,305 225.3,276.1"/>
+  <polygon class="ha-liquid-r" points="283,216.2 334.7,190.3 334.7,279.2 283,305"/>
+  <path class="ha-waterline" d="M 225.3 187.3 L 283 216.2 L 334.7 190.3"/>
+  <polygon class="ha-tank-top" points="225.3,130 283,158.8 334.7,133 277,104.1"/>
+  <path class="ha-seam" d="M 225.3 167 L 283 195.8 L 334.7 170"/>
+  <path class="ha-seam" d="M 225.3 146.6 L 283 175.5 L 334.7 149.6"/>
+  <path class="ha-edge" d="M 225.3 130 L 277 104.1 L 334.7 133 L 334.7 279.2 L 283 305 L 225.3 276.1 Z M 225.3 130 L 283 158.8 L 334.7 133 M 283 158.8 L 283 305"/>
+  <ellipse class="ha-hatch" cx="280" cy="131.5" rx="13.4" ry="6.7"/>
+  <ellipse class="ha-hatch-in" cx="280" cy="131.5" rx="6.2" ry="3.1"/>
+  <ellipse class="ha-sbase" cx="272.4" cy="115.5" rx="6.4" ry="3.2"/>
+  <path class="ha-stem" d="M 272.4 115.5 L 272.4 85.9"/>
+  <circle class="ha-sdot" cx="272.4" cy="85.9" r="5.6"/>
+  <circle class="ha-shine" cx="270.7" cy="84" r="1.8"/>
+  <circle class="ha-pulse" cx="272.4" cy="85.9" r="9.6"/>
   </g>
-  <g class="ha-valve">
-    <path class="ha-valve" d="M352 398 398 398 384 378 366 378Z"/>
-    <ellipse cx="375" cy="378" rx="18" ry="7" fill="#f6d3b8" stroke="var(--scene-ink)" stroke-width="2.2"/>
-    <rect class="ha-valve-hand" x="370" y="346" width="10" height="26" rx="4"/>
-    <circle cx="375" cy="336" r="13" fill="#cf9b78" stroke="var(--scene-ink)" stroke-width="2.2"/>
-    <path class="ha-stroke" d="M366 336h18M375 327v18" stroke-width="1.8" fill="none"/>
-  </g>
+  <g class="ha-pipes"><path class="ha-pipe-case" d="M 147 206.2 L 147 86 L 178.9 70 L 258.7 109.9 L 258.7 128.4"/><path class="ha-pipe" d="M 147 206.2 L 147 86 L 178.9 70 L 258.7 109.9 L 258.7 128.4"/></g>
+  <ellipse class="ha-coll" cx="147" cy="206.2" rx="7.6" ry="3.8"/>
+  <ellipse class="ha-coll" cx="258.7" cy="128.4" rx="8.4" ry="4.2"/>
+  <path class="ha-flange" d="M 218.8 85.8 L 210.4 90"/>
   <g class="ha-plc">
-    <rect class="ha-steel" x="382" y="170" width="86" height="74" rx="10"/>
-    <rect class="ha-steel-2" x="382" y="170" width="86" height="16" rx="8"/>
-    <rect class="ha-dark" x="392" y="190" width="52" height="24" rx="5"/>
-    <path class="ha-spark" d="M398 205l8-7 7 4 8-7 9 6"/>
-    <circle class="ha-led" cx="454" cy="198" r="3.2"/>
-    <circle class="ha-led-2" cx="454" cy="208" r="3.2"/>
-    <rect x="394" y="220" width="10" height="18" rx="3" fill="#fbf1e7" stroke="var(--scene-ink)" stroke-width="1.8"/>
-    <rect x="408" y="220" width="10" height="18" rx="3" fill="#fbf1e7" stroke="var(--scene-ink)" stroke-width="1.8"/>
-    <rect x="422" y="220" width="10" height="18" rx="3" fill="#fbf1e7" stroke="var(--scene-ink)" stroke-width="1.8"/>
-    <path class="ha-stroke" d="M382 170h86v74h-86Z" fill="none"/>
+  <polygon class="ha-plc-left" points="403.1,190.5 439.6,208.8 439.6,327.2 403.1,308.9"/><polygon class="ha-plc-right" points="439.6,208.8 451.8,202.7 451.8,321.1 439.6,327.2"/><polygon class="ha-plc-top" points="403.1,190.5 439.6,208.8 451.8,202.7 415.3,184.4"/><path class="ha-edge" d="M 403.1 190.5 L 415.3 184.4 L 451.8 202.7 L 451.8 321.1 L 439.6 327.2 L 403.1 308.9 Z M 403.1 190.5 L 439.6 208.8 L 451.8 202.7 M 439.6 208.8 L 439.6 327.2"/>
+  <polygon class="ha-scr" points="406.9,203.5 435.8,218 435.8,258.7 406.9,244.2"/>
+  <path class="ha-code" d="M 410.7 214.7 L 429.7 224.2"/>
+  <path class="ha-code" d="M 410.7 223 L 422.9 229.1"/>
+  <path class="ha-code" d="M 410.7 231.3 L 426.7 239.3"/>
+  <path class="ha-port-case" d="M 410 265.2 L 410 255.9 M 415.3 267.8 L 415.3 258.6 M 420.6 270.5 L 420.6 261.2 M 425.9 273.1 L 425.9 263.9"/>
+  <path class="ha-port" d="M 410 265.2 L 410 255.9 M 415.3 267.8 L 415.3 258.6 M 420.6 270.5 L 420.6 261.2 M 425.9 273.1 L 425.9 263.9"/>
+  <circle class="ha-led" cx="431.2" cy="222.2" r="2.4"/>
   </g>
   <g class="ha-hmi">
-    <rect class="ha-steel-2" x="422" y="320" width="92" height="66" rx="10"/>
-    <rect class="ha-dark" x="432" y="330" width="72" height="46" rx="6"/>
-    <path class="ha-spark" d="M438 362l12-12 10 6 12-16 10 10 12-8"/>
-    <circle class="ha-pulse" cx="490" cy="340" r="6"/>
-    <circle class="ha-led" cx="490" cy="340" r="2.6"/>
-    <rect class="ha-valve-hand" x="456" y="386" width="24" height="8" rx="4"/>
-    <rect class="ha-valve-hand" x="444" y="394" width="48" height="8" rx="4"/>
+  <polygon class="ha-hmi-left" points="457.8,208.6 500.4,229.9 500.4,357.6 457.8,336.3"/><polygon class="ha-hmi-right" points="500.4,229.9 512.6,223.8 512.6,351.5 500.4,357.6"/><polygon class="ha-hmi-top" points="457.8,208.6 500.4,229.9 512.6,223.8 470,202.5"/><path class="ha-edge" d="M 457.8 208.6 L 470 202.5 L 512.6 223.8 L 512.6 351.5 L 500.4 357.6 L 457.8 336.3 Z M 457.8 208.6 L 500.4 229.9 L 512.6 223.8 M 500.4 229.9 L 500.4 357.6"/>
+  <polygon class="ha-scr-hmi" points="462.4,223.9 495.8,240.6 495.8,283.1 462.4,266.4"/>
+  <path class="ha-spark" d="M 466.2 256.3 L 470.8 247.5 L 475.3 256.2 L 479.9 242.8 L 484.4 252.5 L 489 241.8 L 492.5 250"/>
+  <circle class="ha-led-2" cx="491.3" cy="242" r="2.4"/>
+  <polygon class="ha-strip" points="462.4,269.7 495.8,286.5 495.8,292.4 462.4,275.7"/>
   </g>
-  <g class="ha-conveyor">
-    <rect x="80" y="458" width="160" height="22" rx="11" fill="#d9b79c" stroke="var(--scene-ink)" stroke-width="2.2"/>
-    <rect x="88" y="462" width="144" height="6" rx="3" fill="#f1e2d5"/>
-    <circle class="ha-led-2" cx="98" cy="469" r="3.6"/>
-    <circle class="ha-led-2" cx="222" cy="469" r="3.6"/>
-    <g class="ha-bottles">
-      <path d="M120 458v-26q0-5 5-8v-12q0-5 7-5t7 5v12q5 3 5 8v26Z" fill="#eaf2f5" stroke="var(--scene-ink)" stroke-width="2"/>
-      <rect x="124" y="438" width="16" height="18" rx="2" fill="#9ec9d8"/>
-      <path d="M162 458v-26q0-5 5-8v-12q0-5 7-5t7 5v12q5 3 5 8v26Z" fill="#eaf2f5" stroke="var(--scene-ink)" stroke-width="2"/>
-      <rect x="166" y="438" width="16" height="18" rx="2" fill="#9ec9d8"/>
-    </g>
+  <g class="ha-post"><polygon class="ha-post-left" points="379.7,328.3 386.4,331.6 386.4,351 379.7,347.7"/><polygon class="ha-post-right" points="386.4,331.6 393.1,328.3 393.1,347.7 386.4,351"/><polygon class="ha-post-top" points="379.7,328.3 386.4,331.6 393.1,328.3 386.4,324.9"/><path class="ha-edge-slim" d="M 379.7 328.3 L 386.4 324.9 L 393.1 328.3 L 393.1 347.7 L 386.4 351 L 379.7 347.7 Z M 379.7 328.3 L 386.4 331.6 L 393.1 328.3 M 386.4 331.6 L 386.4 351"/></g>
+  <g class="ha-pipes"><path class="ha-pipe-case" d="M 301.3 282.9 L 386.4 325.5 L 340.8 348.3 L 340.8 274.3 L 305.8 291.8"/><path class="ha-pipe" d="M 301.3 282.9 L 386.4 325.5 L 340.8 348.3 L 340.8 274.3 L 305.8 291.8"/></g>
+  <path class="ha-flange" d="M 306.2 280.5 L 296.4 285.4"/>
+  <path class="ha-flange" d="M 363.9 309.4 L 354.1 314.3"/>
+  <path class="ha-flange" d="M 367 340.1 L 357.2 335.2"/>
+  <path class="ha-flange" d="M 335.9 312.5 L 345.7 317.4"/>
+  <g class="ha-valve"><polygon class="ha-vl" points="354.5,307.2 369.7,314.8 369.7,342.6 354.5,335"/><polygon class="ha-vr" points="369.7,314.8 391,304.2 391,331.9 369.7,342.6"/><polygon class="ha-vtop" points="354.5,307.2 369.7,314.8 391,304.2 375.8,296.6"/><path class="ha-edge" d="M 354.5 307.2 L 375.8 296.6 L 391 304.2 L 391 331.9 L 369.7 342.6 L 354.5 335 Z M 354.5 307.2 L 369.7 314.8 L 391 304.2 M 369.7 314.8 L 369.7 342.6"/>
+  <path class="ha-vstem" d="M 372.7 305.7 L 372.7 282.6"/>
   </g>
-  <g class="ha-sensor">
-    <path d="M330 292v38" stroke="var(--scene-ink)" stroke-width="4" stroke-linecap="round"/>
-    <circle cx="330" cy="286" r="17" fill="none" stroke="var(--accent)" stroke-width="2.2" opacity=".5" class="ha-pulse"/>
-    <circle cx="330" cy="286" r="12" fill="#e48a5c" stroke="var(--scene-ink)" stroke-width="2.2"/>
-    <circle cx="326" cy="282" r="3.5" fill="#fff" opacity=".75"/>
+  <ellipse class="ha-wheel" cx="372.7" cy="282.6" rx="13.2" ry="6.6"/>
+  <path class="ha-spoke" d="M 363.3 277.9 L 382.1 287.3 M 382.1 277.9 L 363.3 287.3"/>
+  <circle class="ha-hub" cx="372.7" cy="282.6" r="2.3"/>
+  <g class="ha-conv">
+  <polygon class="ha-cv-left" points="255.7,357.4 346.9,403 346.9,425.2 255.7,379.6"/><polygon class="ha-cv-right" points="346.9,403 377.3,387.8 377.3,410 346.9,425.2"/><polygon class="ha-cv-top" points="255.7,357.4 346.9,403 377.3,387.8 286.1,342.2"/><path class="ha-edge" d="M 255.7 357.4 L 286.1 342.2 L 377.3 387.8 L 377.3 410 L 346.9 425.2 L 255.7 379.6 Z M 255.7 357.4 L 346.9 403 L 377.3 387.8 M 346.9 403 L 346.9 425.2"/>
+  <path class="ha-slat" d="M 292.9 347.9 L 267.1 360.8"/>
+  <path class="ha-slat" d="M 302 352.5 L 276.2 365.4"/>
+  <path class="ha-slat" d="M 311.2 357 L 285.3 369.9"/>
+  <path class="ha-slat" d="M 320.3 361.6 L 294.4 374.5"/>
+  <path class="ha-slat" d="M 329.4 366.1 L 303.6 379.1"/>
+  <path class="ha-slat" d="M 338.5 370.7 L 312.7 383.6"/>
+  <path class="ha-slat" d="M 347.6 375.3 L 321.8 388.2"/>
+  <path class="ha-slat" d="M 356.8 379.8 L 330.9 392.7"/>
+  <path class="ha-slat" d="M 365.9 384.4 L 340 397.3"/>
+  <polygon class="ha-belt-stripe" points="260.2,366.3 342.3,407.4 342.3,413.7 260.2,372.6"/>
   </g>
+  <path class="ha-bottle" d="M 277.3 355.5 L 277.3 327 Q 277.3 323.6 279.9 321 L 279.9 315.5 L 284.7 315.5 L 284.7 321 Q 287.3 323.6 287.3 327 L 287.3 355.5 Z"/>
+  <rect class="ha-bliq" x="278.4" y="327.6" width="7.8" height="26.3" rx="1.2"/>
+  <rect class="ha-bcap" x="278.9" y="311.1" width="6.8" height="5" rx="1.4"/>
+  <path class="ha-bottle" d="M 296.3 365 L 296.3 336.5 Q 296.3 333.1 298.9 330.5 L 298.9 325 L 303.7 325 L 303.7 330.5 Q 306.3 333.1 306.3 336.5 L 306.3 365 Z"/>
+  <rect class="ha-bliq" x="297.4" y="348.1" width="7.8" height="15.3" rx="1.2"/>
+  <path class="ha-bottle" d="M 315.3 374.5 L 315.3 346 Q 315.3 342.6 317.9 340 L 317.9 334.5 L 322.7 334.5 L 322.7 340 Q 325.3 342.6 325.3 346 L 325.3 374.5 Z"/>
+  <path class="ha-bottle" d="M 334.3 384 L 334.3 355.5 Q 334.3 352.1 336.9 349.5 L 336.9 344 L 341.7 344 L 341.7 349.5 Q 344.3 352.1 344.3 355.5 L 344.3 384 Z"/>
+  <path class="ha-bottle" d="M 353.3 393.5 L 353.3 365 Q 353.3 361.6 355.9 359 L 355.9 353.5 L 360.7 353.5 L 360.7 359 Q 363.3 361.6 363.3 365 L 363.3 393.5 Z"/>
+  <path class="ha-nozzle" d="M 301.3 301.1 L 301.3 315.9"/>
+  <ellipse class="ha-ntip" cx="301.3" cy="315.9" rx="3.4" ry="1.7"/>
+  <circle class="ha-drop" cx="301.3" cy="319.6" r="2.1"/>
+  <g class="ha-filler"><polygon class="ha-fh-left" points="287.6,281 302.8,288.6 302.8,303.4 287.6,295.8"/><polygon class="ha-fh-right" points="302.8,288.6 315,282.5 315,297.3 302.8,303.4"/><polygon class="ha-fh-top" points="287.6,281 302.8,288.6 315,282.5 299.8,274.9"/><path class="ha-edge" d="M 287.6 281 L 299.8 274.9 L 315 282.5 L 315 297.3 L 302.8 303.4 L 287.6 295.8 Z M 287.6 281 L 302.8 288.6 L 315 282.5 M 302.8 288.6 L 302.8 303.4"/></g>
+  <ellipse class="ha-ncoll" cx="301.3" cy="303.7" rx="4.8" ry="2.4"/>
+  <path class="ha-wire-case" d="M 278.2 83 L 308.9 67.7 L 430.5 128.5 L 430.5 195.1"/><path class="ha-wire" d="M 278.2 83 L 308.9 67.7 L 430.5 128.5 L 430.5 195.1"/>
+  <path class="ha-wire-case" d="M 438.1 201.9 L 438.1 185.3 L 473 202.7 L 473 210.1"/><path class="ha-wire" d="M 438.1 201.9 L 438.1 185.3 L 473 202.7 L 473 210.1"/>
+  <circle class="ha-term" cx="430.5" cy="195.1" r="2.6"/>
+  <circle class="ha-term" cx="438.1" cy="201.9" r="2.2"/>
+  <circle class="ha-term" cx="473" cy="210.1" r="2.2"/>
+  <circle class="ha-pkt-data" cx="381.8" cy="104.2" r="3"/>
+  <circle class="ha-pkt" cx="455.6" cy="194" r="2.7"/>
 </svg>`
 
 function renderLanding() {
